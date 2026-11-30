@@ -3,9 +3,18 @@
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import type { PerfilUsuario } from "@/lib/auth/permissoes";
 
 type TipoAcesso = "colaborador" | "fornecedor" | "cadastro";
-type ModoFormulario = "login" | "recuperar_senha" | "suporte";
+type ModoFormulario =
+  | "login"
+  | "primeiro_acesso"
+  | "recuperar_senha"
+  | "suporte";
+
+const EMPRESA_MATRIZ_ID = "11111111-1111-1111-1111-111111111111";
+const EMAIL_MASTER = "fabioz96@hotmail.com";
 
 const MISSAO_EMPRESA =
   "Conectar empresas, indústrias e parceiros estratégicos em cadeias de suprimento transparentes, eficientes e sustentáveis — transformando cada negociação em grandes conexões e grandes negócios.";
@@ -31,11 +40,12 @@ const CONFIG_POR_TIPO: Record<
     boasVindas: "Bem-vindo de volta à mesa de decisões",
     tituloPagina: "Acesso do Colaborador",
     subtitulo:
-      "Entre com suas credenciais corporativas para gerenciar requisições, cotações, POs e contratos.",
+      "Entre com suas credenciais corporativas para atuar conforme seu perfil e alçada na operação.",
     badge: "EQUIPE INTERNA • COMPRAS & GOVERNANÇA",
     imagem: "/images/login-colaborador.jpg",
     imagemFallback: "/images/acesso-colaborador.jpg",
-    altImagem: "Reunião e negociação estratégica entre profissionais na Atlas Supply",
+    altImagem:
+      "Reunião e negociação estratégica entre profissionais na Atlas Supply",
     corDestaque: "bg-blue-600 hover:bg-blue-500",
     botaoPrincipal: "Entrar na Mesa de Compras",
     destaqueLateralTitulo: "Aqui construímos grandes conexões e grandes negócios.",
@@ -44,7 +54,7 @@ const CONFIG_POR_TIPO: Record<
     pontosChave: [
       "Esteira Procure-to-Pay (RFQ → REQ → PO) com controle de alçada",
       "Simulador fiscal (ICMS, IPI, PIS/COFINS, DIFAL) e cálculo de TCO",
-      "Acesso segmentado para Compradores, Requisitantes e ADM / Owner",
+      "Governança multiempresa e segmentação estrita por perfil",
     ],
   },
   fornecedor: {
@@ -89,10 +99,24 @@ const CONFIG_POR_TIPO: Record<
   },
 };
 
+function ehEmailMaster(email?: string | null): boolean {
+  return (email ?? "").trim().toLowerCase() === EMAIL_MASTER;
+}
+
+function mapearPerfilParaOperacoes(
+  perfil: PerfilUsuario | string,
+  email?: string | null
+): string {
+  if (ehEmailMaster(email) || perfil === "administrador") return "adm";
+  if (perfil === "fornecedor") return "fornecedor";
+  return "colaborador";
+}
+
 function AcessoConteudo() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const tipoParam = searchParams.get("tipo");
+  const redirectToParam = searchParams.get("redirectTo");
 
   const tipoAtivo: TipoAcesso =
     tipoParam === "fornecedor"
@@ -111,32 +135,33 @@ function AcessoConteudo() {
   }, [config.imagem, tipoAtivo]);
 
   const [modo, setModo] = useState<ModoFormulario>("login");
+  const [carregando, setCarregando] = useState<boolean>(false);
 
-  // Estados de Login
-  const [perfilInterno, setPerfilInterno] = useState<"colaborador" | "adm">(
-    "colaborador"
-  );
-  const [emailLogin, setEmailLogin] = useState<string>(
-    tipoAtivo === "fornecedor"
-      ? "mariana.costa@packsul.com.br"
-      : "compras@atlassupply.com.br"
-  );
-  const [senhaLogin, setSenhaLogin] = useState<string>("••••••••••••");
+  // Estados de Login Real
+  const [emailLogin, setEmailLogin] = useState<string>("");
+  const [senhaLogin, setSenhaLogin] = useState<string>("");
   const [lembrarAcesso, setLembrarAcesso] = useState<boolean>(true);
 
-  useEffect(() => {
-    if (tipoAtivo === "fornecedor") {
-      setEmailLogin("mariana.costa@packsul.com.br");
-    } else if (tipoAtivo === "colaborador") {
-      setEmailLogin(
-        perfilInterno === "adm"
-          ? "fabio.lizardo@atlassupply.com.br"
-          : "compras@atlassupply.com.br"
-      );
-    }
-  }, [tipoAtivo, perfilInterno]);
+  // Estados de Primeiro Acesso (Criar Conta Real no Supabase)
+  const [nomeNovoUsuario, setNomeNovoUsuario] = useState<string>("");
+  const [emailNovoUsuario, setEmailNovoUsuario] = useState<string>("");
+  const [senhaNovoUsuario, setSenhaNovoUsuario] = useState<string>("");
+  const [perfilNovoUsuario, setPerfilNovoUsuario] =
+    useState<PerfilUsuario>("comprador");
 
-  // Estados de Novo Cadastro (Pré-Homologação)
+  const novoUsuarioEhMaster = ehEmailMaster(emailNovoUsuario);
+
+  useEffect(() => {
+    if (novoUsuarioEhMaster) {
+      setPerfilNovoUsuario("administrador");
+    } else if (tipoAtivo === "fornecedor") {
+      setPerfilNovoUsuario("fornecedor");
+    } else if (perfilNovoUsuario === "administrador" || perfilNovoUsuario === "fornecedor") {
+      setPerfilNovoUsuario("comprador");
+    }
+  }, [tipoAtivo, novoUsuarioEhMaster, perfilNovoUsuario]);
+
+  // Estados de Novo Cadastro (Pré-Homologação de Fornecedor)
   const [razaoSocial, setRazaoSocial] = useState("");
   const [cnpjCadastro, setCnpjCadastro] = useState("");
   const [segmentoCadastro, setSegmentoCadastro] = useState(
@@ -158,7 +183,7 @@ function AcessoConteudo() {
   const [mensagemSuporte, setMensagemSuporte] = useState("");
 
   const [mensagemFeedback, setMensagemFeedback] = useState<{
-    tipo: "sucesso" | "info";
+    tipo: "sucesso" | "erro" | "info";
     texto: string;
   } | null>(null);
 
@@ -166,28 +191,216 @@ function AcessoConteudo() {
     router.push(`/acesso?tipo=${novoTipo}`);
   }
 
-  function handleLoginSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const destinoPerfil =
-      tipoAtivo === "fornecedor"
-        ? "fornecedor"
-        : perfilInterno === "adm"
-        ? "adm"
-        : "colaborador";
+  async function resolverPerfilUsuario(
+    supabase: NonNullable<ReturnType<typeof createClient>>,
+    userId: string,
+    email: string,
+    nome?: string | null,
+    perfilFallback?: PerfilUsuario
+  ): Promise<PerfilUsuario> {
+    if (ehEmailMaster(email)) {
+      await supabase.from("usuarios_perfis").upsert(
+        {
+          id: userId,
+          empresa_id: EMPRESA_MATRIZ_ID,
+          email,
+          nome_completo: nome?.trim() || "Fábio Lizardo (Owner)",
+          perfil: "administrador",
+          ativo: true,
+        },
+        { onConflict: "id" }
+      );
+      return "administrador";
+    }
 
-    const usuarioFinal =
-      emailLogin.trim() ||
-      (destinoPerfil === "fornecedor"
-        ? "mariana.costa@packsul.com.br"
-        : destinoPerfil === "adm"
-        ? "fabio.lizardo@atlassupply.com.br"
-        : "compras@atlassupply.com.br");
+    const { data: perfilRow } = await supabase
+      .from("usuarios_perfis")
+      .select("perfil, ativo")
+      .eq("id", userId)
+      .maybeSingle();
 
-    router.push(
-      `/operacoes?perfil=${destinoPerfil}&usuario=${encodeURIComponent(
-        usuarioFinal
-      )}`
+    if (perfilRow && perfilRow.ativo === false) {
+      await supabase.auth.signOut();
+      throw new Error(
+        "Este usuário está desativado. Entre em contato com o Administrador da empresa."
+      );
+    }
+
+    if (perfilRow?.perfil) {
+      return perfilRow.perfil as PerfilUsuario;
+    }
+
+    return (
+      perfilFallback ??
+      (tipoAtivo === "fornecedor" ? "fornecedor" : "comprador")
     );
+  }
+
+  async function handleLoginSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setMensagemFeedback(null);
+
+    const supabase = createClient();
+    if (!supabase) {
+      setMensagemFeedback({
+        tipo: "erro",
+        texto:
+          "Variáveis de ambiente do Supabase não configuradas. Verifique NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.",
+      });
+      return;
+    }
+
+    setCarregando(true);
+    try {
+      const emailLimpo = emailLogin.trim();
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: emailLimpo,
+        password: senhaLogin,
+      });
+
+      if (error || !data.user) {
+        setMensagemFeedback({
+          tipo: "erro",
+          texto:
+            error?.message === "Invalid login credentials"
+              ? "E-mail ou senha inválidos. Se ainda não criou sua credencial no sistema, clique em 'Primeiro acesso? Criar credencial no sistema' abaixo."
+              : error?.message || "Não foi possível autenticar sua conta.",
+        });
+        return;
+      }
+
+      const perfilReal = await resolverPerfilUsuario(
+        supabase,
+        data.user.id,
+        data.user.email || emailLimpo,
+        data.user.user_metadata?.nome_completo,
+        data.user.user_metadata?.perfil as PerfilUsuario | undefined
+      );
+
+      // Bloqueia fornecedor tentando entrar na aba de colaborador e vice-versa (exceto Owner Master)
+      if (!ehEmailMaster(data.user.email || emailLimpo)) {
+        if (tipoAtivo === "fornecedor" && perfilReal !== "fornecedor") {
+          await supabase.auth.signOut();
+          setMensagemFeedback({
+            tipo: "erro",
+            texto:
+              "Esta conta pertence a um usuário interno. Utilize a aba 'Colaborador' para acessar.",
+          });
+          return;
+        }
+        if (tipoAtivo === "colaborador" && perfilReal === "fornecedor") {
+          await supabase.auth.signOut();
+          setMensagemFeedback({
+            tipo: "erro",
+            texto:
+              "Esta conta pertence a um Fornecedor B2B. Utilize a aba 'Fornecedor' para acessar.",
+          });
+          return;
+        }
+      }
+
+      const destinoPerfil = mapearPerfilParaOperacoes(
+        perfilReal,
+        data.user.email || emailLimpo
+      );
+      const usuarioFinal = data.user.email || emailLimpo;
+
+      if (redirectToParam && redirectToParam.startsWith("/")) {
+        router.push(redirectToParam);
+      } else {
+        router.push(
+          `/operacoes?perfil=${destinoPerfil}&usuario=${encodeURIComponent(
+            usuarioFinal
+          )}&role=${encodeURIComponent(perfilReal)}`
+        );
+      }
+      router.refresh();
+    } catch (err) {
+      setMensagemFeedback({
+        tipo: "erro",
+        texto:
+          err instanceof Error
+            ? err.message
+            : "Erro inesperado ao realizar login.",
+      });
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  async function handlePrimeiroAcessoSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setMensagemFeedback(null);
+
+    const supabase = createClient();
+    if (!supabase) {
+      setMensagemFeedback({
+        tipo: "erro",
+        texto: "Cliente Supabase não configurado.",
+      });
+      return;
+    }
+
+    setCarregando(true);
+    try {
+      const emailLimpo = emailNovoUsuario.trim();
+      const perfilEfetivo: PerfilUsuario = ehEmailMaster(emailLimpo)
+        ? "administrador"
+        : perfilNovoUsuario === "administrador"
+        ? "comprador"
+        : perfilNovoUsuario;
+
+      const { data, error } = await supabase.auth.signUp({
+        email: emailLimpo,
+        password: senhaNovoUsuario,
+        options: {
+          data: {
+            nome_completo: nomeNovoUsuario.trim(),
+            empresa_id: EMPRESA_MATRIZ_ID,
+            perfil: perfilEfetivo,
+          },
+        },
+      });
+
+      if (error) {
+        setMensagemFeedback({
+          tipo: "erro",
+          texto: `Erro ao criar credencial: ${error.message}`,
+        });
+        return;
+      }
+
+      if (data.session && data.user) {
+        await resolverPerfilUsuario(
+          supabase,
+          data.user.id,
+          data.user.email || emailLimpo,
+          nomeNovoUsuario,
+          perfilEfetivo
+        );
+        const destinoPerfil = mapearPerfilParaOperacoes(
+          perfilEfetivo,
+          data.user.email || emailLimpo
+        );
+        router.push(
+          `/operacoes?perfil=${destinoPerfil}&usuario=${encodeURIComponent(
+            data.user.email || emailLimpo
+          )}&role=${encodeURIComponent(perfilEfetivo)}`
+        );
+        router.refresh();
+        return;
+      }
+
+      setMensagemFeedback({
+        tipo: "sucesso",
+        texto: `Credencial criada para ${emailLimpo} (${perfilEfetivo})! Confirme o link enviado ao e-mail (ou desative 'Confirm email' no Supabase) e faça login com sua senha.`,
+      });
+      setEmailLogin(emailLimpo);
+      setSenhaLogin("");
+      setModo("login");
+    } finally {
+      setCarregando(false);
+    }
   }
 
   function handleCadastroSubmit(e: React.FormEvent) {
@@ -208,14 +421,39 @@ function AcessoConteudo() {
     setTelefoneCadastro("");
   }
 
-  function handleRecuperarSenhaSubmit(e: React.FormEvent) {
+  async function handleRecuperarSenhaSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!emailRecuperacao.trim()) return;
-    setMensagemFeedback({
-      tipo: "sucesso",
-      texto: `Instruções de redefinição de senha enviadas para ${emailRecuperacao}. Verifique sua caixa de entrada e spam.`,
-    });
-    setEmailRecuperacao("");
+    setMensagemFeedback(null);
+
+    const supabase = createClient();
+    if (!supabase) return;
+
+    setCarregando(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(
+        emailRecuperacao.trim(),
+        {
+          redirectTo: `${window.location.origin}/acesso`,
+        }
+      );
+
+      if (error) {
+        setMensagemFeedback({
+          tipo: "erro",
+          texto: `Não foi possível enviar o e-mail: ${error.message}`,
+        });
+        return;
+      }
+
+      setMensagemFeedback({
+        tipo: "sucesso",
+        texto: `Instruções de redefinição de senha enviadas para ${emailRecuperacao}. Verifique sua caixa de entrada e spam.`,
+      });
+      setEmailRecuperacao("");
+    } finally {
+      setCarregando(false);
+    }
   }
 
   function handleSuporteSubmit(e: React.FormEvent) {
@@ -247,7 +485,7 @@ function AcessoConteudo() {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/75 to-slate-950/65" />
 
-        {/* Topo do painel esquerdo: Logo + Nome da Empresa */}
+        {/* Topo do painel esquerdo */}
         <div className="relative z-10 flex items-center justify-between gap-4">
           <Link href="/" className="inline-flex items-center gap-3 group">
             <div className="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 font-black flex items-center justify-center text-base shadow-md ring-2 ring-amber-300/30">
@@ -271,7 +509,7 @@ function AcessoConteudo() {
           </Link>
         </div>
 
-        {/* Centro/Base do painel esquerdo: Boas-vindas, Mensagem de Conexões/Negócios & Missão */}
+        {/* Centro/Base do painel esquerdo */}
         <div className="relative z-10 max-w-xl space-y-5 mt-10 lg:mt-0">
           <div className="space-y-2">
             <p className="text-xs sm:text-sm font-semibold text-amber-300 tracking-wide">
@@ -290,7 +528,6 @@ function AcessoConteudo() {
             {config.destaqueLateralTexto}
           </p>
 
-          {/* Bloco de Missão da Empresa com o emblema AS */}
           <div className="rounded-2xl bg-white/8 backdrop-blur-xs border border-white/15 p-4 space-y-1.5">
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-amber-300">
               <span className="w-5 h-5 rounded-md bg-amber-500 text-slate-950 font-black inline-flex items-center justify-center text-[10px]">
@@ -362,14 +599,18 @@ function AcessoConteudo() {
           {/* Título dinâmico do lado direito */}
           <div className="space-y-1.5">
             <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-              {modo === "recuperar_senha"
+              {modo === "primeiro_acesso"
+                ? "Criar Credencial de Acesso"
+                : modo === "recuperar_senha"
                 ? "Redefinir Senha"
                 : modo === "suporte"
                 ? "Suporte & Contato"
                 : config.tituloPagina}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-              {modo === "recuperar_senha"
+              {modo === "primeiro_acesso"
+                ? "Cadastre suas credenciais para entrar na plataforma conforme seu perfil atribuído."
+                : modo === "recuperar_senha"
                 ? "Informe o e-mail cadastrado para receber um link seguro de redefinição de senha."
                 : modo === "suporte"
                 ? "Precisa de ajuda com acesso, homologação ou faturamento? Fale diretamente com nossa equipe."
@@ -378,54 +619,28 @@ function AcessoConteudo() {
           </div>
 
           {mensagemFeedback && (
-            <div className="bg-emerald-50 border border-emerald-300 text-emerald-950 rounded-xl p-3.5 text-xs leading-relaxed">
+            <div
+              className={`rounded-xl p-3.5 text-xs leading-relaxed border ${
+                mensagemFeedback.tipo === "erro"
+                  ? "bg-rose-50 border-rose-300 text-rose-950"
+                  : "bg-emerald-50 border-emerald-300 text-emerald-950"
+              }`}
+            >
               {mensagemFeedback.texto}
             </div>
           )}
 
-          {/* ==================== MODO 1: LOGIN (COLABORADOR OU FORNECEDOR) ==================== */}
+          {/* ==================== MODO 1: LOGIN REAL ==================== */}
           {modo === "login" && tipoAtivo !== "cadastro" && (
             <form onSubmit={handleLoginSubmit} className="space-y-4">
-              {tipoAtivo === "colaborador" && (
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Nível de Acesso Interno
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPerfilInterno("colaborador")}
-                      className={`py-2 px-3 rounded-lg border text-xs font-semibold text-left transition-colors cursor-pointer ${
-                        perfilInterno === "colaborador"
-                          ? "border-blue-600 bg-blue-50 text-blue-900"
-                          : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                      }`}
-                    >
-                      Comprador / Sourcing
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPerfilInterno("adm")}
-                      className={`py-2 px-3 rounded-lg border text-xs font-semibold text-left transition-colors cursor-pointer ${
-                        perfilInterno === "adm"
-                          ? "border-amber-600 bg-amber-50 text-amber-950"
-                          : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                      }`}
-                    >
-                      ADM &amp; Owner
-                    </button>
-                  </div>
-                </div>
-              )}
-
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   {tipoAtivo === "colaborador"
-                    ? "E-mail Corporativo ou Matrícula"
-                    : "E-mail do Parceiro ou CNPJ"}
+                    ? "E-mail Corporativo ou Master"
+                    : "E-mail do Parceiro"}
                 </label>
                 <input
-                  type="text"
+                  type="email"
                   required
                   value={emailLogin}
                   onChange={(e) => setEmailLogin(e.target.value)}
@@ -478,13 +693,29 @@ function AcessoConteudo() {
 
               <button
                 type="submit"
-                className={`w-full py-3 px-4 rounded-xl text-white text-sm font-bold transition-colors cursor-pointer shadow-xs ${config.corDestaque}`}
+                disabled={carregando}
+                className={`w-full py-3 px-4 rounded-xl text-white text-sm font-bold transition-colors cursor-pointer shadow-xs disabled:opacity-60 ${config.corDestaque}`}
               >
-                {config.botaoPrincipal} →
+                {carregando
+                  ? "Autenticando..."
+                  : `${config.botaoPrincipal} →`}
               </button>
 
+              <div className="text-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMensagemFeedback(null);
+                    setModo("primeiro_acesso");
+                  }}
+                  className="text-xs font-semibold text-blue-700 hover:text-blue-900 underline cursor-pointer"
+                >
+                  Primeiro acesso? Criar credencial no sistema
+                </button>
+              </div>
+
               {tipoAtivo === "fornecedor" && (
-                <p className="text-xs text-center text-slate-500 pt-1">
+                <p className="text-xs text-center text-slate-500">
                   Ainda não é fornecedor homologado?{" "}
                   <button
                     type="button"
@@ -495,6 +726,99 @@ function AcessoConteudo() {
                   </button>
                 </p>
               )}
+            </form>
+          )}
+
+          {/* ==================== MODO 1B: PRIMEIRO ACESSO (SIGN UP REAL) ==================== */}
+          {modo === "primeiro_acesso" && tipoAtivo !== "cadastro" && (
+            <form onSubmit={handlePrimeiroAcessoSubmit} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Nome Completo *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={nomeNovoUsuario}
+                  onChange={(e) => setNomeNovoUsuario(e.target.value)}
+                  placeholder="Nome completo do usuário"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  E-mail de Acesso *
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={emailNovoUsuario}
+                  onChange={(e) => setEmailNovoUsuario(e.target.value)}
+                  placeholder="usuario@empresa.com.br"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Senha (mín. 6 caracteres) *
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={senhaNovoUsuario}
+                    onChange={(e) => setSenhaNovoUsuario(e.target.value)}
+                    placeholder="••••••"
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Perfil no Sistema *
+                  </label>
+                  {novoUsuarioEhMaster ? (
+                    <div className="w-full rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-950">
+                      Owner Master (Acesso Total)
+                    </div>
+                  ) : (
+                    <select
+                      value={perfilNovoUsuario}
+                      onChange={(e) =>
+                        setPerfilNovoUsuario(e.target.value as PerfilUsuario)
+                      }
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
+                    >
+                      <option value="comprador">Comprador / Sourcing</option>
+                      <option value="gestor">Gestor / Aprovador</option>
+                      <option value="requisitante">Requisitante</option>
+                      <option value="fornecedor">Fornecedor B2B</option>
+                    </select>
+                  )}
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={carregando}
+                className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold cursor-pointer disabled:opacity-60"
+              >
+                {carregando ? "Criando conta..." : "Criar Credencial e Entrar"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMensagemFeedback(null);
+                  setModo("login");
+                }}
+                className="w-full py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"
+              >
+                ← Já tenho credencial, voltar para login
+              </button>
             </form>
           )}
 
@@ -650,9 +974,10 @@ function AcessoConteudo() {
 
               <button
                 type="submit"
-                className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold cursor-pointer"
+                disabled={carregando}
+                className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold cursor-pointer disabled:opacity-60"
               >
-                Enviar link de redefinição
+                {carregando ? "Enviando..." : "Enviar link de redefinição"}
               </button>
 
               <button
