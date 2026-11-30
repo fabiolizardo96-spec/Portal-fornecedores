@@ -855,7 +855,11 @@ function OperacoesConteudo() {
                 ? "Colaborador • Strategic Sourcing"
                 : "Portal do Fornecedor"}
             </span>
-            <span className="text-stone-400">{usuarioExibido}</span>
+            <span className="text-stone-400">
+              {perfil === "adm"
+                ? `Fabio Lizardo — CEO & Founder (${usuarioExibido})`
+                : usuarioExibido}
+            </span>
           </div>
 
           <Link
@@ -1998,7 +2002,7 @@ function OperacoesConteudo() {
                                 <button
                                   type="button"
                                   onClick={() => reprovarRequisicao(orc)}
-                                  className="px-3 py-1.5 rounded-lg border border-rose-300 hover:bg-rose-50 text-rose-700 text-xs font-semibold cursor-pointer"
+                                  className="px-3.5 py-1.5 rounded-lg border border-rose-300 hover:bg-rose-50 text-rose-700 text-xs font-semibold cursor-pointer"
                                 >
                                   Devolver
                                 </button>
