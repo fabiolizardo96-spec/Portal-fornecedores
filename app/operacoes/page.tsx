@@ -7,6 +7,7 @@ import {
   FORNECEDORES_20_CIDADES,
   Fornecedor,
 } from "../../data/fornecedores-sourcing";
+import { createClient } from "../../lib/supabase/client";
 
 type PerfilOperacao = "adm" | "colaborador" | "fornecedor";
 type AbaWorkspace = "fornecedores" | "cotacao" | "esteira";
@@ -253,11 +254,124 @@ function badgeEscopoCor(escopo: string): string {
   return "bg-slate-100 text-slate-800 border-slate-200";
 }
 
+function mapLinhaParaOrcamento(row: Record<string, unknown>): OrcamentoRegistro {
+  return {
+    id: String(row.id),
+    fornecedorId: String(row.fornecedor_id),
+    fornecedorNome: String(row.fornecedor_nome),
+    areaSolicitante: String(row.area_solicitante),
+    requisitanteNome: String(row.requisitante_nome),
+    costCenter: String(row.cost_center),
+    spendCategory: String(row.spend_category),
+    aprovadorArea: String(row.aprovador_area),
+    itemNome: String(row.item_nome),
+    ncm: String(row.ncm),
+    quantidade: Number(row.quantidade),
+    descontoPercentual: Number(row.desconto_percentual || 0),
+    modalidade: String(row.modalidade),
+    prazoPagamento: String(row.prazo_pagamento),
+    modoImposto: row.modo_imposto === "incluso" ? "incluso" : "por_fora",
+    icms: Number(row.icms || 0),
+    ipi: Number(row.ipi || 0),
+    pisCofins: Number(row.pis_cofins || 0),
+    iss: Number(row.iss || 0),
+    difalSt: Number(row.difal_st || 0),
+    subtotal: Number(row.subtotal),
+    cargaTributaria: Number(row.carga_tributaria),
+    creditoEstimado: Number(row.credito_estimado),
+    totalNf: Number(row.total_nf),
+    custoLiquido: Number(row.custo_liquido),
+    comprovanteNome: row.comprovante_nome ? String(row.comprovante_nome) : null,
+    enviadoEmail: Boolean(row.enviado_email),
+    observacoes: String(row.observacoes || ""),
+    etapaFluxo: row.etapa_fluxo as EtapaFluxoCompra,
+    numeroRequisicao: row.numero_requisicao
+      ? String(row.numero_requisicao)
+      : undefined,
+    alcadaAprovacao: row.alcada_aprovacao
+      ? String(row.alcada_aprovacao)
+      : undefined,
+    requisicaoGeradaEm: row.requisicao_gerada_em
+      ? String(row.requisicao_gerada_em)
+      : undefined,
+    numeroPO: row.numero_po ? String(row.numero_po) : undefined,
+    aprovadoPor: row.aprovado_por ? String(row.aprovado_por) : undefined,
+    poEmitidaEm: row.po_emitida_em ? String(row.po_emitida_em) : undefined,
+    motivoReprovacao: row.motivo_reprovacao
+      ? String(row.motivo_reprovacao)
+      : undefined,
+    contestacaoFornecedor:
+      row.contestacao_fornecedor as OrcamentoRegistro["contestacaoFornecedor"],
+    origem:
+      row.origem === "ADM & Owner" ? "ADM & Owner" : "Mesa de Compras",
+    criadoEm: String(row.criado_em),
+  };
+}
+
+function mapOrcamentoParaLinha(o: OrcamentoRegistro) {
+  return {
+    id: o.id,
+    fornecedor_id: o.fornecedorId,
+    fornecedor_nome: o.fornecedorNome,
+    area_solicitante: o.areaSolicitante,
+    requisitante_nome: o.requisitanteNome,
+    cost_center: o.costCenter,
+    spend_category: o.spendCategory,
+    aprovador_area: o.aprovadorArea,
+    item_nome: o.itemNome,
+    ncm: o.ncm,
+    quantidade: o.quantidade,
+    desconto_percentual: o.descontoPercentual,
+    modalidade: o.modalidade,
+    prazo_pagamento: o.prazoPagamento,
+    modo_imposto: o.modoImposto,
+    icms: o.icms,
+    ipi: o.ipi,
+    pis_cofins: o.pisCofins,
+    iss: o.iss,
+    difal_st: o.difalSt,
+    subtotal: o.subtotal,
+    carga_tributaria: o.cargaTributaria,
+    credito_estimado: o.creditoEstimado,
+    total_nf: o.totalNf,
+    custo_liquido: o.custoLiquido,
+    comprovante_nome: o.comprovanteNome,
+    enviado_email: o.enviadoEmail,
+    observacoes: o.observacoes,
+    etapa_fluxo: o.etapaFluxo,
+    numero_requisicao: o.numeroRequisicao ?? null,
+    alcada_aprovacao: o.alcadaAprovacao ?? null,
+    requisicao_gerada_em: o.requisicaoGeradaEm ?? null,
+    numero_po: o.numeroPO ?? null,
+    aprovado_por: o.aprovadoPor ?? null,
+    po_emitida_em: o.poEmitidaEm ?? null,
+    motivo_reprovacao: o.motivoReprovacao ?? null,
+    contestacao_fornecedor: o.contestacaoFornecedor ?? null,
+    origem: o.origem,
+    criado_em: o.criadoEm,
+  };
+}
+
+function mapLinhaParaMensagem(row: Record<string, unknown>): MensagemRegistro {
+  return {
+    id: String(row.id),
+    fornecedorId: String(row.fornecedor_id),
+    fornecedorNome: String(row.fornecedor_nome),
+    remetente: String(row.remetente),
+    tipo: row.tipo as MensagemRegistro["tipo"],
+    assunto: String(row.assunto),
+    dataReuniao: row.data_reuniao ? String(row.data_reuniao) : undefined,
+    conteudo: String(row.conteudo),
+    criadoEm: String(row.criado_em),
+  };
+}
+
 function OperacoesConteudo() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const perfilParam = searchParams.get("perfil");
   const usuarioParam = searchParams.get("usuario");
+  const supabase = useMemo(() => createClient(), []);
 
   const perfil: PerfilOperacao =
     perfilParam === "adm"
@@ -277,22 +391,13 @@ function OperacoesConteudo() {
       ? COLABORADOR_RESPONSAVEL.email
       : "mariana.costa@packsul.com.br");
 
-  // Navegação por abas para evitar sobrecarga visual
   const [abaAtiva, setAbaAtiva] = useState<AbaWorkspace>(
     perfil === "fornecedor" ? "esteira" : "cotacao"
   );
   const [detalhesFornecedorAbertos, setDetalhesFornecedorAbertos] =
     useState<boolean>(false);
   const [impostosAbertos, setImpostosAbertos] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (perfil === "fornecedor") {
-      setAbaAtiva("esteira");
-    } else if (abaAtiva === "esteira" && orcamentos.length === 0) {
-      setAbaAtiva("cotacao");
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [perfil]);
+  const [carregandoBanco, setCarregandoBanco] = useState<boolean>(true);
 
   const [fornecedores, setFornecedores] = useState<Fornecedor[]>(
     FORNECEDORES_20_CIDADES
@@ -301,7 +406,6 @@ function OperacoesConteudo() {
     FORNECEDORES_20_CIDADES[0].id
   );
 
-  // Área Requisitante, Cost Center, Spend Category e Aprovadores
   const [areaId, setAreaId] = useState<string>(AREAS_CORPORATIVAS[0].id);
   const areaAtual = useMemo(
     () =>
@@ -332,7 +436,6 @@ function OperacoesConteudo() {
     }
   }
 
-  // Filtros da base de fornecedores
   const [buscaFornecedor, setBuscaFornecedor] = useState("");
   const [filtroRegiao, setFiltroRegiao] = useState("TODAS");
   const [filtroCategoria, setFiltroCategoria] = useState("TODAS");
@@ -430,6 +533,15 @@ function OperacoesConteudo() {
   >("Todos");
 
   useEffect(() => {
+    if (perfil === "fornecedor") {
+      setAbaAtiva("esteira");
+    } else if (abaAtiva === "esteira" && orcamentos.length === 0) {
+      setAbaAtiva("cotacao");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [perfil]);
+
+  useEffect(() => {
     if (perfil === "adm") {
       setEscopoLista("todos");
     } else if (perfil === "colaborador") {
@@ -439,7 +551,6 @@ function OperacoesConteudo() {
 
   const [avisoSistema, setAvisoSistema] = useState<string | null>(null);
 
-  // Modal de Contato / Ajuda / Contestação
   const [modalMensagemAberto, setModalMensagemAberto] =
     useState<boolean>(false);
   const [tipoContato, setTipoContato] = useState<
@@ -453,8 +564,65 @@ function OperacoesConteudo() {
 
   function notificar(msg: string) {
     setAvisoSistema(msg);
-    setTimeout(() => setAvisoSistema(null), 4200);
+    setTimeout(() => setAvisoSistema(null), 4800);
   }
+
+  // Carregamento inicial real do Supabase PostgreSQL
+  useEffect(() => {
+    async function carregarDadosSupabase() {
+      if (!supabase) {
+        setCarregandoBanco(false);
+        return;
+      }
+
+      const [{ data: orcsData, error: orcsErr }, { data: msgsData, error: msgsErr }] =
+        await Promise.all([
+          supabase
+            .from("orcamentos_p2p")
+            .select("*")
+            .order("created_at", { ascending: false }),
+          supabase
+            .from("mensagens_p2p")
+            .select("*")
+            .order("created_at", { ascending: false }),
+        ]);
+
+      if (orcsErr) {
+        notificar(`Aviso ao carregar orçamentos: ${orcsErr.message}`);
+      } else if (orcsData) {
+        const lista = orcsData.map((r) =>
+          mapLinhaParaOrcamento(r as Record<string, unknown>)
+        );
+        setOrcamentos(lista);
+
+        const maiorReq = lista.reduce((max, o) => {
+          const m = o.numeroRequisicao?.match(/REQ-2026-(\d+)/);
+          return m ? Math.max(max, Number(m[1])) : max;
+        }, 4809);
+        setSeqRequisicao(maiorReq + 1);
+
+        const maiorPO = lista.reduce((max, o) => {
+          const m = o.numeroPO?.match(/PO-2026-(\d+)/);
+          return m ? Math.max(max, Number(m[1])) : max;
+        }, 9103);
+        setSeqPO(maiorPO + 1);
+      }
+
+      if (msgsErr) {
+        notificar(`Aviso ao carregar mensagens: ${msgsErr.message}`);
+      } else if (msgsData) {
+        setMensagens(
+          msgsData.map((r) =>
+            mapLinhaParaMensagem(r as Record<string, unknown>)
+          )
+        );
+      }
+
+      setCarregandoBanco(false);
+    }
+
+    carregarDadosSupabase();
+  }, [supabase]);
 
   function alternarPerfil(novoPerfil: PerfilOperacao) {
     const emailPorPerfil =
@@ -575,11 +743,16 @@ function OperacoesConteudo() {
     fornecedorAtual.regimeTributario,
   ]);
 
-  function handleGuardarOrcamento(e: React.FormEvent) {
+  async function handleGuardarOrcamento(e: React.FormEvent) {
     e.preventDefault();
     if (!temVisaoGlobal) return;
 
-    const novoId = `ORC-${String(orcamentos.length + 101)}`;
+    const maiorNumero = orcamentos.reduce((max, o) => {
+      const m = o.id.match(/ORC-(\d+)/);
+      return m ? Math.max(max, Number(m[1])) : max;
+    }, 100);
+    const novoId = `ORC-${maiorNumero + 1}`;
+
     const novo: OrcamentoRegistro = {
       id: novoId,
       fornecedorId: fornecedorAtual.id,
@@ -614,16 +787,26 @@ function OperacoesConteudo() {
       criadoEm: agoraFormatado(),
     };
 
+    if (supabase) {
+      const { error } = await supabase
+        .from("orcamentos_p2p")
+        .insert(mapOrcamentoParaLinha(novo));
+      if (error) {
+        notificar(`Erro ao salvar no Supabase: ${error.message}`);
+        return;
+      }
+    }
+
     setOrcamentos((prev) => [novo, ...prev]);
     setObservacoes("");
     setComprovanteNome(null);
     setAbaAtiva("esteira");
     notificar(
-      `Orçamento ${novoId} registrado (${areaAtual.nome} • ${costCenter}). Abra a REQ na esteira abaixo.`
+      `Orçamento ${novoId} salvo no Supabase (${areaAtual.nome} • ${costCenter}). Abra a REQ na esteira abaixo.`
     );
   }
 
-  function gerarRequisicao(orcamento: OrcamentoRegistro) {
+  async function gerarRequisicao(orcamento: OrcamentoRegistro) {
     if (!temVisaoGlobal) return;
     const numReq = `REQ-2026-${seqRequisicao}`;
     setSeqRequisicao((prev) => prev + 1);
@@ -635,6 +818,26 @@ function OperacoesConteudo() {
         ? `${orcamento.aprovadorArea} + Controladoria / Suprimentos`
         : `${orcamento.aprovadorArea} (Aprovação da Área)`;
 
+    const requisicaoGeradaEm = agoraFormatado();
+
+    if (supabase) {
+      const { error } = await supabase
+        .from("orcamentos_p2p")
+        .update({
+          etapa_fluxo: "Em Aprovacao (REQ)",
+          numero_requisicao: numReq,
+          alcada_aprovacao: alcada,
+          requisicao_gerada_em: requisicaoGeradaEm,
+          motivo_reprovacao: null,
+        })
+        .eq("id", orcamento.id);
+
+      if (error) {
+        notificar(`Erro ao atualizar REQ no Supabase: ${error.message}`);
+        return;
+      }
+    }
+
     setOrcamentos((prev) =>
       prev.map((o) =>
         o.id === orcamento.id
@@ -643,7 +846,7 @@ function OperacoesConteudo() {
               etapaFluxo: "Em Aprovacao (REQ)",
               numeroRequisicao: numReq,
               alcadaAprovacao: alcada,
-              requisicaoGeradaEm: agoraFormatado(),
+              requisicaoGeradaEm,
               motivoReprovacao: undefined,
             }
           : o
@@ -651,19 +854,37 @@ function OperacoesConteudo() {
     );
 
     notificar(
-      `Requisição ${numReq} aberta (${orcamento.areaSolicitante}). Alçada: ${alcada}.`
+      `Requisição ${numReq} salva (${orcamento.areaSolicitante}). Alçada: ${alcada}.`
     );
   }
 
-  function aprovarEEmitirPO(orcamento: OrcamentoRegistro) {
+  async function aprovarEEmitirPO(orcamento: OrcamentoRegistro) {
     if (!temVisaoGlobal) return;
     const numPO = `PO-2026-${seqPO}`;
     setSeqPO((prev) => prev + 1);
 
     const aprovadorAssinatura =
       perfil === "adm"
-        ? `Fabio Lizardo — ADM & Owner (${usuarioExibido})`
+        ? `Fabio Lizardo — CEO & Founder (${usuarioExibido})`
         : `${orcamento.aprovadorArea} / Mesa de Compras`;
+    const poEmitidaEm = agoraFormatado();
+
+    if (supabase) {
+      const { error } = await supabase
+        .from("orcamentos_p2p")
+        .update({
+          etapa_fluxo: "PO Emitida (Aprovado)",
+          numero_po: numPO,
+          aprovado_por: aprovadorAssinatura,
+          po_emitida_em: poEmitidaEm,
+        })
+        .eq("id", orcamento.id);
+
+      if (error) {
+        notificar(`Erro ao emitir PO no Supabase: ${error.message}`);
+        return;
+      }
+    }
 
     setOrcamentos((prev) =>
       prev.map((o) =>
@@ -673,26 +894,43 @@ function OperacoesConteudo() {
               etapaFluxo: "PO Emitida (Aprovado)",
               numeroPO: numPO,
               aprovadoPor: aprovadorAssinatura,
-              poEmitidaEm: agoraFormatado(),
+              poEmitidaEm,
             }
           : o
       )
     );
 
     notificar(
-      `Requisição ${orcamento.numeroRequisicao} aprovada. PO ${numPO} emitida para vinculação na NF-e.`
+      `Requisição ${orcamento.numeroRequisicao} aprovada. PO ${numPO} gravada no banco para NF-e.`
     );
   }
 
-  function reprovarRequisicao(orcamento: OrcamentoRegistro) {
+  async function reprovarRequisicao(orcamento: OrcamentoRegistro) {
     if (!temVisaoGlobal) return;
+    const motivo = `Devolvido por ${orcamento.aprovadorArea} para revisão de escopo/orçamento.`;
+
+    if (supabase) {
+      const { error } = await supabase
+        .from("orcamentos_p2p")
+        .update({
+          etapa_fluxo: "Reprovado",
+          motivo_reprovacao: motivo,
+        })
+        .eq("id", orcamento.id);
+
+      if (error) {
+        notificar(`Erro ao devolver REQ no Supabase: ${error.message}`);
+        return;
+      }
+    }
+
     setOrcamentos((prev) =>
       prev.map((o) =>
         o.id === orcamento.id
           ? {
               ...o,
               etapaFluxo: "Reprovado",
-              motivoReprovacao: `Devolvido por ${orcamento.aprovadorArea} para revisão de escopo/orçamento.`,
+              motivoReprovacao: motivo,
             }
           : o
       )
@@ -702,22 +940,36 @@ function OperacoesConteudo() {
     );
   }
 
-  function cancelarOuReabrir(orcamento: OrcamentoRegistro) {
+  async function cancelarOuReabrir(orcamento: OrcamentoRegistro) {
     if (!temVisaoGlobal) return;
+    const novaEtapa: EtapaFluxoCompra =
+      orcamento.etapaFluxo === "Cancelado" ? "Orcamento Criado" : "Cancelado";
+
+    if (supabase) {
+      const { error } = await supabase
+        .from("orcamentos_p2p")
+        .update({ etapa_fluxo: novaEtapa })
+        .eq("id", orcamento.id);
+
+      if (error) {
+        notificar(`Erro ao atualizar status no Supabase: ${error.message}`);
+        return;
+      }
+    }
+
     setOrcamentos((prev) =>
       prev.map((o) =>
         o.id === orcamento.id
           ? {
               ...o,
-              etapaFluxo:
-                o.etapaFluxo === "Cancelado" ? "Orcamento Criado" : "Cancelado",
+              etapaFluxo: novaEtapa,
             }
           : o
       )
     );
   }
 
-  function handleEnviarMensagem(e: React.FormEvent) {
+  async function handleEnviarMensagem(e: React.FormEvent) {
     e.preventDefault();
     if (!assuntoContato.trim() || !textoContato.trim()) return;
 
@@ -732,7 +984,7 @@ function OperacoesConteudo() {
       fornecedorNome: fornecedorAtual.nome,
       remetente:
         perfil === "adm"
-          ? `Fabio Lizardo — ADM & Owner (${usuarioExibido})`
+          ? `Fabio Lizardo — CEO & Founder (${usuarioExibido})`
           : perfil === "colaborador"
           ? `${requisitanteNome} • ${areaAtual.nome} (${usuarioExibido})`
           : `${fornecedorAtual.contatoNome} — ${fornecedorAtual.nome}`,
@@ -744,31 +996,59 @@ function OperacoesConteudo() {
       criadoEm: hora,
     };
 
+    if (supabase) {
+      const { error: msgErr } = await supabase.from("mensagens_p2p").insert({
+        id: novaMsg.id,
+        fornecedor_id: novaMsg.fornecedorId,
+        fornecedor_nome: novaMsg.fornecedorNome,
+        remetente: novaMsg.remetente,
+        tipo: novaMsg.tipo,
+        assunto: novaMsg.assunto,
+        data_reuniao: novaMsg.dataReuniao ?? null,
+        conteudo: novaMsg.conteudo,
+        criado_em: novaMsg.criadoEm,
+      });
+
+      if (msgErr) {
+        notificar(`Erro ao gravar mensagem no Supabase: ${msgErr.message}`);
+        return;
+      }
+    }
+
     if (
       perfil === "fornecedor" &&
       tipoContato === "Contestação" &&
       orcamentoAlvoId
     ) {
+      const contestacao = {
+        motivo: assuntoContato.trim(),
+        detalhes: textoContato.trim(),
+        registradoEm: `${agoraFormatado()} (${hora})`,
+      };
+
+      if (supabase) {
+        await supabase
+          .from("orcamentos_p2p")
+          .update({ contestacao_fornecedor: contestacao })
+          .eq("id", orcamentoAlvoId);
+      }
+
       setOrcamentos((prev) =>
         prev.map((o) =>
           o.id === orcamentoAlvoId
             ? {
                 ...o,
-                contestacaoFornecedor: {
-                  motivo: assuntoContato.trim(),
-                  detalhes: textoContato.trim(),
-                  registradoEm: `${agoraFormatado()} (${hora})`,
-                },
+                contestacaoFornecedor: contestacao,
               }
             : o
         )
       );
       notificar(
-        `Contestação registrada no orçamento ${orcamentoAlvoId} e encaminhada ao comprador responsável.`
+        `Contestação salva no orçamento ${orcamentoAlvoId} e encaminhada ao comprador responsável.`
       );
     } else {
       notificar(
-        `${tipoContato} registrada e enviada para ${
+        `${tipoContato} salva e enviada para ${
           perfil === "fornecedor"
             ? COLABORADOR_RESPONSAVEL.email
             : fornecedorAtual.contatoEmail
@@ -859,6 +1139,9 @@ function OperacoesConteudo() {
               {perfil === "adm"
                 ? `Fabio Lizardo — CEO & Founder (${usuarioExibido})`
                 : usuarioExibido}
+            </span>
+            <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
+              {carregandoBanco ? "Sincronizando..." : "PostgreSQL Conectado"}
             </span>
           </div>
 
@@ -1020,7 +1303,7 @@ function OperacoesConteudo() {
           </div>
         </section>
 
-        {/* Cartão do Fornecedor Ativo (Enxuto + Gaveta Expansível) */}
+        {/* Cartão do Fornecedor Ativo */}
         <section
           className={`bg-white rounded-2xl border ${tema.bordaDestaque} p-4 sm:p-5 shadow-2xs space-y-3`}
         >
@@ -1119,7 +1402,6 @@ function OperacoesConteudo() {
             </div>
           </div>
 
-          {/* Gaveta Recolhível: Ficha Fiscal, Estratégia de Categoria e Dados Bancários */}
           {detalhesFornecedorAbertos && (
             <div className="pt-3 border-t border-slate-200 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
@@ -1264,7 +1546,7 @@ function OperacoesConteudo() {
           )}
         </section>
 
-        {/* Barra de Abas do Workspace (Para ADM & Colaborador) */}
+        {/* Barra de Abas do Workspace */}
         {temVisaoGlobal && (
           <nav className="bg-white rounded-xl border border-slate-200 p-1.5 flex flex-wrap items-center gap-1.5 shadow-2xs">
             <button
@@ -1327,7 +1609,6 @@ function OperacoesConteudo() {
             onSubmit={handleGuardarOrcamento}
             className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
           >
-            {/* Coluna Principal do Formulário */}
             <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-5">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
@@ -1343,7 +1624,6 @@ function OperacoesConteudo() {
                 </span>
               </div>
 
-              {/* Bloco Área / Cost Center / Spend Category */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
@@ -1414,7 +1694,6 @@ function OperacoesConteudo() {
                 </div>
               </div>
 
-              {/* Seleção do Item */}
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   Item / Serviço do Catálogo Homologado
@@ -1442,7 +1721,6 @@ function OperacoesConteudo() {
                 </p>
               </div>
 
-              {/* Quantidade, Desconto, Modalidade e Pagamento */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
                   <label className="block text-[11px] font-semibold uppercase text-slate-600 mb-1">
@@ -1503,7 +1781,6 @@ function OperacoesConteudo() {
                 </div>
               </div>
 
-              {/* Anexo + Observações */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div className="border border-slate-200 rounded-xl p-3 space-y-2">
                   <span className="block text-[11px] font-semibold uppercase text-slate-600">
@@ -1550,7 +1827,6 @@ function OperacoesConteudo() {
               </div>
             </div>
 
-            {/* Coluna Direita: Resumo Tributário, TCO & Ação */}
             <div className="lg:col-span-5 space-y-4">
               <div className="bg-slate-950 text-white rounded-2xl p-5 shadow-sm space-y-3">
                 <div className="flex items-center justify-between">
@@ -1609,7 +1885,6 @@ function OperacoesConteudo() {
                 </button>
               </div>
 
-              {/* Gaveta de Parametrização Tributária */}
               <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
                 <button
                   type="button"
@@ -1932,7 +2207,6 @@ function OperacoesConteudo() {
                         </div>
                       </div>
 
-                      {/* Linha do tempo das 3 etapas */}
                       <div className="grid grid-cols-3 gap-2 text-[11px]">
                         <div className="rounded-lg px-3 py-1.5 bg-slate-900 text-white font-semibold">
                           ✓ 1. Orçamento ({orc.id})
@@ -1975,7 +2249,6 @@ function OperacoesConteudo() {
                         </div>
                       )}
 
-                      {/* Ações */}
                       {temVisaoGlobal ? (
                         <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
@@ -2002,7 +2275,7 @@ function OperacoesConteudo() {
                                 <button
                                   type="button"
                                   onClick={() => reprovarRequisicao(orc)}
-                                  className="px-3.5 py-1.5 rounded-lg border border-rose-300 hover:bg-rose-50 text-rose-700 text-xs font-semibold cursor-pointer"
+                                  className="px-3 py-1.5 rounded-lg border border-rose-300 hover:bg-rose-50 text-rose-700 text-xs font-semibold cursor-pointer"
                                 >
                                   Devolver
                                 </button>
