@@ -104,7 +104,7 @@ const AREAS_CORPORATIVAS: AreaCorporativa[] = [
     id: "operacoes",
     nome: "Operações & Produção Industrial",
     costCenterPadrao: "CC-101 • Produção & Manufatura",
-    spendCategoryPadrao: "Matéria-Prima & Insumos Diretos",
+    spendCategoryPadrao: "Direct Materials (Matéria-Prima)",
     requisitantes: ["Camila Rocha", "Diego Martins", "Felipe Tavares"],
     supervisor: "Ricardo Nogueira (Supervisor de Produção)",
     gerente: "Rogério Tavares (Gerente de Operações)",
@@ -114,7 +114,7 @@ const AREAS_CORPORATIVAS: AreaCorporativa[] = [
     id: "logistica",
     nome: "Logística, Armazenagem & Distribuição",
     costCenterPadrao: "CC-102 • Logística & Distribuição",
-    spendCategoryPadrao: "Frete, Logística & Comex",
+    spendCategoryPadrao: "Freight, 3PL & Comex",
     requisitantes: ["Patrícia Alves", "Thiago Ferreira", "Aline Castro"],
     supervisor: "Renato Farias (Supervisor de Logística)",
     gerente: "Sônia Menezes (Gerente de Logística)",
@@ -124,7 +124,7 @@ const AREAS_CORPORATIVAS: AreaCorporativa[] = [
     id: "comex",
     nome: "Comércio Exterior (Comex) & Importação/Exportação",
     costCenterPadrao: "CC-103 • Comex & Operações Aduaneiras",
-    spendCategoryPadrao: "Frete, Logística & Comex",
+    spendCategoryPadrao: "Freight, 3PL & Comex",
     requisitantes: ["Beatriz Ramos", "Caio Nogueira", "Marina Peixoto"],
     supervisor: "Carla Guimarães (Supervisora Aduaneira)",
     gerente: "Eduardo Vasconcelos (Gerente de Comex)",
@@ -134,7 +134,7 @@ const AREAS_CORPORATIVAS: AreaCorporativa[] = [
     id: "ti",
     nome: "Tecnologia da Informação (TI) & Sistemas",
     costCenterPadrao: "CC-104 • TI & Sistemas",
-    spendCategoryPadrao: "TI, Software & Infraestrutura",
+    spendCategoryPadrao: "IT, SaaS & Cloud Infrastructure",
     requisitantes: ["Rafael Souza", "Juliana Lima", "Lucas Mendes"],
     supervisor: "Bruno Salgado (Supervisor de Infraestrutura)",
     gerente: "Andréia Campos (Gerente de TI)",
@@ -144,7 +144,7 @@ const AREAS_CORPORATIVAS: AreaCorporativa[] = [
     id: "facilities",
     nome: "Manutenção & Facilities / Predial",
     costCenterPadrao: "CC-105 • Facilities & Predial",
-    spendCategoryPadrao: "Manutenção, Predial & Facilities",
+    spendCategoryPadrao: "MRO & Facilities Maintenance",
     requisitantes: ["Marcos Oliveira", "Vanessa Duarte", "Rodrigo Paiva"],
     supervisor: "Cláudio Ribeiro (Supervisor de Facilities)",
     gerente: "Silvana Peixoto (Gerente de Manutenção)",
@@ -154,7 +154,7 @@ const AREAS_CORPORATIVAS: AreaCorporativa[] = [
     id: "marketing-comercial",
     nome: "Marketing, Comercial & Trade",
     costCenterPadrao: "CC-106 • Comercial & Marketing",
-    spendCategoryPadrao: "Marketing, Eventos & Material Promocional",
+    spendCategoryPadrao: "Marketing, Trade & Events",
     requisitantes: ["Larissa Prado", "Gustavo Costa", "Bianca Soares"],
     supervisor: "Gustavo Bernardes (Supervisor de Trade)",
     gerente: "Priscila Teixeira (Gerente Comercial & Trade)",
@@ -164,7 +164,7 @@ const AREAS_CORPORATIVAS: AreaCorporativa[] = [
     id: "rh-admin",
     nome: "Recursos Humanos (RH) & Administrativo",
     costCenterPadrao: "CC-107 • RH & Administrativo",
-    spendCategoryPadrao: "Administrativo & Consumo Geral",
+    spendCategoryPadrao: "G&A & Indirect Services",
     requisitantes: ["Fernanda Reis", "Bruno Carvalho", "Paula Azevedo"],
     supervisor: "Daniela Moreira (Supervisora de RH)",
     gerente: "Mônica Guedes (Gerente de RH & Admin)",
@@ -174,7 +174,7 @@ const AREAS_CORPORATIVAS: AreaCorporativa[] = [
     id: "financeiro-juridico",
     nome: "Financeiro, Controladoria & Jurídico",
     costCenterPadrao: "CC-108 • Financeiro & Controladoria",
-    spendCategoryPadrao: "Serviços Profissionais & Consultoria",
+    spendCategoryPadrao: "Professional Services & Advisory",
     requisitantes: ["Alan Moreira", "Tatiane Pinto", "Vinícius Macedo"],
     supervisor: "Sérgio Lacerda (Supervisor Contábil)",
     gerente: "Henrique Cavalcanti (Gerente Financeiro / Controller)",
@@ -194,18 +194,18 @@ const COST_CENTERS = [
 ];
 
 const SPEND_CATEGORIES = [
-  "Matéria-Prima & Insumos Diretos",
-  "Embalagens & Expedição",
-  "Frete, Logística & Comex",
-  "Manutenção, Predial & Facilities",
-  "TI, Software & Infraestrutura",
-  "Serviços Profissionais & Consultoria",
-  "Marketing, Eventos & Material Promocional",
-  "Administrativo & Consumo Geral",
+  "Direct Materials (Matéria-Prima)",
+  "Packaging & Fulfillment",
+  "Freight, 3PL & Comex",
+  "MRO & Facilities Maintenance",
+  "IT, SaaS & Cloud Infrastructure",
+  "Professional Services & Advisory",
+  "Marketing, Trade & Events",
+  "G&A & Indirect Services",
 ];
 
 const COLABORADOR_RESPONSAVEL = {
-  nome: "Lucas Andrade — Comprador Pleno (Atlas Supply)",
+  nome: "Lucas Andrade — Strategic Buyer (Atlas Supply)",
   email: "compras@atlassupply.com.br",
   ramal: "(11) 4000-8920 • Ramal 204",
 };
@@ -224,25 +224,25 @@ const TEMA_POR_PERFIL: Record<
     imagemFundo: "/images/parceria-comercial.jpg",
     altFundo: "Ambiente executivo e governança Atlas Supply",
     overlayHeader:
-      "bg-gradient-to-r from-stone-950/95 via-stone-900/88 to-amber-950/85",
-    overlayPagina: "bg-slate-100/94",
-    bordaDestaque: "border-amber-500/40",
+      "bg-gradient-to-r from-stone-950/95 via-stone-900/90 to-amber-950/85",
+    overlayPagina: "bg-slate-100/95",
+    bordaDestaque: "border-slate-200",
   },
   colaborador: {
     imagemFundo: "/images/acesso-colaborador.jpg",
     altFundo: "Mesa de compras e negociação com fornecedores",
     overlayHeader:
-      "bg-gradient-to-r from-slate-950/95 via-slate-900/88 to-blue-950/85",
-    overlayPagina: "bg-slate-100/94",
-    bordaDestaque: "border-blue-500/40",
+      "bg-gradient-to-r from-slate-950/95 via-slate-900/90 to-blue-950/85",
+    overlayPagina: "bg-slate-100/95",
+    bordaDestaque: "border-slate-200",
   },
   fornecedor: {
     imagemFundo: "/images/acesso-fornecedor.jpg",
     altFundo: "Operação comercial e abastecimento do fornecedor parceiro",
     overlayHeader:
-      "bg-gradient-to-r from-emerald-950/95 via-slate-950/88 to-teal-950/85",
-    overlayPagina: "bg-slate-100/94",
-    bordaDestaque: "border-emerald-500/40",
+      "bg-gradient-to-r from-emerald-950/95 via-slate-950/90 to-teal-950/85",
+    overlayPagina: "bg-slate-100/95",
+    bordaDestaque: "border-slate-200",
   },
 };
 
@@ -265,6 +265,10 @@ function agoraFormatado(): string {
 
 function limparTituloOperacional(titulo: string): string {
   return titulo.replace(/^Case\s*\d+\s*•\s*/i, "");
+}
+
+function nomeCurtoResponsavel(responsavel: string): string {
+  return responsavel.split("(")[0].trim();
 }
 
 function badgeEscopoCor(escopo: string): string {
@@ -334,14 +338,37 @@ function construirTrilhaPorValor(
   return etapas;
 }
 
+function normalizarTrilhaParaExibicao(
+  orc: OrcamentoRegistro,
+  trilhaBruta: EtapaAprovacaoItem[]
+): EtapaAprovacaoItem[] {
+  if (orc.etapaFluxo === "PO Emitida (Aprovado)") {
+    return trilhaBruta.map((etapa) => ({
+      ...etapa,
+      status: "concluido",
+      dataHora: etapa.dataHora || orc.poEmitidaEm || orc.requisicaoGeradaEm,
+    }));
+  }
+
+  if (orc.etapaFluxo === "Orcamento Criado") {
+    return trilhaBruta.map((etapa) =>
+      etapa.ordem === 1
+        ? { ...etapa, status: "concluido" }
+        : { ...etapa, status: "aguardando" }
+    );
+  }
+
+  return trilhaBruta;
+}
+
 function descricaoFaixaAlcada(totalNf: number): string {
   if (totalNf <= 50000) {
-    return "Faixa 1 (Até R$ 50.000): Requisitante → Supervisor → Gerente";
+    return "Tier 1 (≤ R$ 50k): Requester → Supervisor → Manager → PO";
   }
   if (totalNf <= 100000) {
-    return "Faixa 2 (R$ 50.000,01 a R$ 100.000): Requisitante → Supervisor → Gerente → VP da Área";
+    return "Tier 2 (R$ 50k–R$ 100k): Requester → Supervisor → Manager → VP → PO";
   }
-  return "Faixa 3 (Acima de R$ 100.000): Requisitante → Supervisor → Gerente → VP da Área → Fabio Lizardo (CEO & Founder)";
+  return "Tier 3 (> R$ 100k): Requester → Supervisor → Manager → VP → CEO → PO";
 }
 
 function mapLinhaParaOrcamento(row: Record<string, unknown>): OrcamentoRegistro {
@@ -491,6 +518,9 @@ function OperacoesConteudo() {
   const [detalhesFornecedorAbertos, setDetalhesFornecedorAbertos] =
     useState<boolean>(false);
   const [impostosAbertos, setImpostosAbertos] = useState<boolean>(false);
+  const [trilhasExpandidas, setTrilhasExpandidas] = useState<
+    Record<string, boolean>
+  >({});
   const [carregandoBanco, setCarregandoBanco] = useState<boolean>(true);
 
   const [fornecedores, setFornecedores] = useState<Fornecedor[]>(
@@ -593,10 +623,8 @@ function OperacoesConteudo() {
     itemSelecionado.pedidoMinimo
   );
   const [desconto, setDesconto] = useState<number>(0);
-  const [modalidade, setModalidade] = useState<string>(
-    "Compra Spot / Lote Único"
-  );
-  const [prazoPagamento, setPrazoPagamento] = useState<string>("30 dias");
+  const [modalidade, setModalidade] = useState<string>("Spot Buy / Lote Único");
+  const [prazoPagamento, setPrazoPagamento] = useState<string>("Net 30 (30d)");
 
   const [comprovanteNome, setComprovanteNome] = useState<string | null>(null);
   const [enviarEmailAuto, setEnviarEmailAuto] = useState<boolean>(true);
@@ -683,7 +711,7 @@ function OperacoesConteudo() {
       ]);
 
       if (orcsErr) {
-        notificar(`Aviso ao carregar orçamentos: ${orcsErr.message}`);
+        notificar(`Aviso ao carregar registros P2P: ${orcsErr.message}`);
       } else if (orcsData) {
         const lista = orcsData.map((r) =>
           mapLinhaParaOrcamento(r as Record<string, unknown>)
@@ -756,7 +784,7 @@ function OperacoesConteudo() {
       )
     );
     notificar(
-      `Status contratual de ${fornecedorAtual.nome} atualizado para "${novoStatus}".`
+      `SLA / Status contratual de ${fornecedorAtual.nome} atualizado para "${novoStatus}".`
     );
   }
 
@@ -783,10 +811,10 @@ function OperacoesConteudo() {
     setOrcamentoAlvoId(orc ? orc.id : "");
     if (modo === "Contestação" && orc) {
       setAssuntoContato(
-        `Contestação — ${orc.id}${orc.numeroPO ? ` / ${orc.numeroPO}` : ""}`
+        `Dispute / Contestação — ${orc.id}${orc.numeroPO ? ` / ${orc.numeroPO}` : ""}`
       );
     } else if (modo === "Ajuda") {
-      setAssuntoContato("Dúvida sobre emissão de NF-e e vinculação da PO");
+      setAssuntoContato("Compliance Fiscal, NF-e & PO Matching");
     } else {
       setAssuntoContato("");
     }
@@ -887,7 +915,7 @@ function OperacoesConteudo() {
         .from("orcamentos_p2p")
         .insert(mapOrcamentoParaLinha(novo));
       if (error) {
-        notificar(`Erro ao salvar no Supabase: ${error.message}`);
+        notificar(`Erro ao persistir RFQ/PR no Supabase: ${error.message}`);
         return;
       }
     }
@@ -897,9 +925,9 @@ function OperacoesConteudo() {
     setComprovanteNome(null);
     setAbaAtiva("esteira");
     notificar(
-      `Orçamento ${novoId} salvo (${descricaoFaixaAlcada(
+      `${novoId} registrado (${descricaoFaixaAlcada(
         novo.totalNf
-      )}). Abra a REQ na esteira abaixo.`
+      )}). Pronto para emissão de PR.`
     );
   }
 
@@ -927,7 +955,7 @@ function OperacoesConteudo() {
         .eq("id", orcamento.id);
 
       if (error) {
-        notificar(`Erro ao abrir REQ no Supabase: ${error.message}`);
+        notificar(`Erro ao abrir PR no Supabase: ${error.message}`);
         return;
       }
     }
@@ -949,7 +977,7 @@ function OperacoesConteudo() {
     );
 
     notificar(
-      `Requisição ${numReq} aberta! Pendente com: ${primeiroPendente?.responsavel}.`
+      `PR ${numReq} submetida à alçada. Awaiting approval: ${primeiroPendente?.responsavel}.`
     );
   }
 
@@ -991,7 +1019,7 @@ function OperacoesConteudo() {
             .eq("id", orcamento.id);
 
           if (error) {
-            notificar(`Erro ao registrar aprovação: ${error.message}`);
+            notificar(`Erro ao registrar sign-off: ${error.message}`);
             return;
           }
         }
@@ -1008,25 +1036,31 @@ function OperacoesConteudo() {
         );
 
         notificar(
-          `✓ Aprovado por ${etapaAprovada.responsavel}. Agora pendente com: ${trilhaAtual[proximoIdx].responsavel}.`
+          `Sign-off registrado por ${etapaAprovada.responsavel}. Próximo aprovador: ${trilhaAtual[proximoIdx].responsavel}.`
         );
         return;
       }
     }
 
-    // Último aprovador da trilha concluiu -> Emitir PO
     const numPO = `PO-2026-${seqPO}`;
     setSeqPO((prev) => prev + 1);
 
+    const trilhaConcluida = trilhaAtual.map((etapa) => ({
+      ...etapa,
+      status: "concluido" as const,
+      dataHora: etapa.dataHora || agora,
+    }));
+
     const ultimoAprovador =
-      trilhaAtual[trilhaAtual.length - 1]?.responsavel || CEO_APROVADOR_FINAL;
+      trilhaConcluida[trilhaConcluida.length - 1]?.responsavel ||
+      CEO_APROVADOR_FINAL;
 
     if (supabase) {
       const { error } = await supabase
         .from("orcamentos_p2p")
         .update({
           etapa_fluxo: "PO Emitida (Aprovado)",
-          trilha_aprovacao: trilhaAtual,
+          trilha_aprovacao: trilhaConcluida,
           numero_po: numPO,
           aprovado_por: ultimoAprovador,
           po_emitida_em: agora,
@@ -1045,7 +1079,7 @@ function OperacoesConteudo() {
           ? {
               ...o,
               etapaFluxo: "PO Emitida (Aprovado)",
-              trilhaAprovacao: trilhaAtual,
+              trilhaAprovacao: trilhaConcluida,
               numeroPO: numPO,
               aprovadoPor: ultimoAprovador,
               poEmitidaEm: agora,
@@ -1055,7 +1089,7 @@ function OperacoesConteudo() {
     );
 
     notificar(
-      `✓ Alçada concluída por ${ultimoAprovador}! Ordem de Compra ${numPO} emitida.`
+      `Alçada integralmente aprovada. Purchase Order ${numPO} emitida para ${orcamento.fornecedorNome}.`
     );
   }
 
@@ -1066,7 +1100,7 @@ function OperacoesConteudo() {
     );
     const responsavelDevolucao =
       pendente?.responsavel || orcamento.aprovadorArea;
-    const motivo = `Devolvido por ${responsavelDevolucao} em ${agoraFormatado()} para revisão.`;
+    const motivo = `Devolvido para revisão por ${responsavelDevolucao} em ${agoraFormatado()}.`;
 
     const trilhaAtualizada = orcamento.trilhaAprovacao?.map((t) =>
       t.status === "pendente"
@@ -1085,7 +1119,7 @@ function OperacoesConteudo() {
         .eq("id", orcamento.id);
 
       if (error) {
-        notificar(`Erro ao devolver REQ no Supabase: ${error.message}`);
+        notificar(`Erro ao devolver PR no Supabase: ${error.message}`);
         return;
       }
     }
@@ -1103,7 +1137,7 @@ function OperacoesConteudo() {
       )
     );
     notificar(
-      `Requisição ${orcamento.numeroRequisicao} devolvida por ${responsavelDevolucao}.`
+      `PR ${orcamento.numeroRequisicao} devolvida por ${responsavelDevolucao}.`
     );
   }
 
@@ -1177,7 +1211,7 @@ function OperacoesConteudo() {
       });
 
       if (msgErr) {
-        notificar(`Erro ao gravar mensagem no Supabase: ${msgErr.message}`);
+        notificar(`Erro ao gravar registro de comunicação: ${msgErr.message}`);
         return;
       }
     }
@@ -1211,11 +1245,11 @@ function OperacoesConteudo() {
         )
       );
       notificar(
-        `Contestação salva no orçamento ${orcamentoAlvoId} e encaminhada ao comprador responsável.`
+        `Contestação registrada em ${orcamentoAlvoId} para análise de Procurement.`
       );
     } else {
       notificar(
-        `${tipoContato} salva e enviada para ${
+        `${tipoContato} registrada para ${
           perfil === "fornecedor"
             ? COLABORADOR_RESPONSAVEL.email
             : fornecedorAtual.contatoEmail
@@ -1265,21 +1299,41 @@ function OperacoesConteudo() {
     };
   }, [orcamentos, perfil, fornecedorAtual.id]);
 
+  const resumoAlcadaCotacao = useMemo(() => {
+    if (calculos.totalNf <= 50000) {
+      return {
+        tier: "Tier 1 • ≤ R$ 50.000",
+        etapas: "3 sign-offs (Requisitante → Supervisor → Gerente)",
+        aprovadorFinal: nomeCurtoResponsavel(areaAtual.gerente),
+      };
+    }
+    if (calculos.totalNf <= 100000) {
+      return {
+        tier: "Tier 2 • R$ 50k–R$ 100k",
+        etapas: "4 sign-offs (+ VP da Área)",
+        aprovadorFinal: nomeCurtoResponsavel(areaAtual.vp),
+      };
+    }
+    return {
+      tier: "Tier 3 • > R$ 100.000",
+      etapas: "5 sign-offs (+ VP da Área & CEO)",
+      aprovadorFinal: "Fabio Lizardo (CEO & Founder)",
+    };
+  }, [calculos.totalNf, areaAtual]);
+
   return (
     <div className="relative min-h-screen text-slate-900 flex flex-col">
       <div className="fixed inset-0 -z-10 pointer-events-none">
         <img
           src={tema.imagemFundo}
           alt={tema.altFundo}
-          className="w-full h-full object-cover object-center"
+          className="w-full h-full object-cover object-center opacity-20"
         />
-        <div
-          className={`absolute inset-0 ${tema.overlayPagina} backdrop-blur-[2px]`}
-        />
+        <div className={`absolute inset-0 ${tema.overlayPagina}`} />
       </div>
 
-      {/* Barra superior institucional */}
-      <div className="bg-stone-950 text-stone-200 text-xs py-2 px-4 border-b border-stone-800">
+      {/* Top Governance Bar */}
+      <div className="bg-stone-950 text-stone-200 text-xs py-1.5 px-4 border-b border-stone-800">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-bold text-amber-400">
@@ -1287,7 +1341,7 @@ function OperacoesConteudo() {
             </span>
             <span className="text-stone-600">•</span>
             <span
-              className={`px-2 py-0.5 rounded-full font-semibold ${
+              className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
                 perfil === "adm"
                   ? "bg-amber-500 text-stone-950"
                   : perfil === "colaborador"
@@ -1296,18 +1350,18 @@ function OperacoesConteudo() {
               }`}
             >
               {perfil === "adm"
-                ? "ADM & Owner"
+                ? "Executive Governance (ADM)"
                 : perfil === "colaborador"
-                ? "Colaborador • Strategic Sourcing"
-                : "Portal do Fornecedor"}
+                ? "Strategic Sourcing & P2P"
+                : "Supplier Portal"}
             </span>
-            <span className="text-stone-400">
+            <span className="text-stone-400 hidden sm:inline">
               {perfil === "adm"
                 ? `Fabio Lizardo — CEO & Founder (${usuarioExibido})`
                 : usuarioExibido}
             </span>
             <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
-              {carregandoBanco ? "Sincronizando..." : "PostgreSQL Conectado"}
+              {carregandoBanco ? "Syncing DB..." : "PostgreSQL Live"}
             </span>
           </div>
 
@@ -1315,24 +1369,24 @@ function OperacoesConteudo() {
             href="/"
             className="text-amber-300 hover:text-amber-200 font-medium transition-colors"
           >
-            ← Página inicial
+            ← Portal Home
           </Link>
         </div>
       </div>
 
-      {/* Cabeçalho principal */}
-      <header className="relative overflow-hidden text-white py-5 px-4 sm:px-6 border-b border-white/15">
+      {/* Compact Header */}
+      <header className="relative overflow-hidden text-white py-4 px-4 sm:px-6 border-b border-white/10">
         <img
           src={tema.imagemFundo}
           alt={tema.altFundo}
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-50"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-35"
         />
         <div className={`absolute inset-0 ${tema.overlayHeader}`} />
 
         <div className="relative max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
           <div>
             <p
-              className={`text-[11px] font-semibold uppercase tracking-widest ${
+              className={`text-[10px] font-bold uppercase tracking-widest ${
                 perfil === "adm"
                   ? "text-amber-300"
                   : perfil === "colaborador"
@@ -1341,109 +1395,107 @@ function OperacoesConteudo() {
               }`}
             >
               {perfil === "adm"
-                ? "GOVERNANÇA EXECUTIVA • REDE NACIONAL & COMEX (20 PRAÇAS)"
+                ? "SOURCE-TO-PAY • APPROVAL MATRIX & SPEND GOVERNANCE (20 HUBS)"
                 : perfil === "colaborador"
-                ? "MESA DE COMPRAS & STRATEGIC SOURCING • REQ / PO / TCO"
-                : "PORTAL DO FORNECEDOR • PEDIDOS (PO), NF-E & ATENDIMENTO"}
+                ? "PROCUREMENT OPERATIONS • RFQ / PR / PO / TCO"
+                : "SUPPLIER COLLABORATION • PO EXECUTION, E-INVOICING & DISPUTES"}
             </p>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight mt-0.5">
+            <h1 className="text-lg sm:text-xl font-bold tracking-tight mt-0.5">
               {perfil === "adm"
-                ? "Governança de Suprimentos & Aprovação Executiva"
+                ? "Procurement Governance & Executive Sign-off"
                 : perfil === "colaborador"
-                ? "Operações de Compras & Strategic Sourcing"
-                : "Portal do Fornecedor Parceiro"}
+                ? "Strategic Sourcing & Procure-to-Pay"
+                : "Supplier Portal — Orders, NF-e & Compliance"}
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center bg-black/50 backdrop-blur-xs border border-white/20 rounded-lg p-1 text-[11px]">
-              <button
-                type="button"
-                onClick={() => alternarPerfil("adm")}
-                className={`px-2.5 py-1 rounded font-semibold transition-colors cursor-pointer ${
-                  perfil === "adm"
-                    ? "bg-amber-500 text-slate-950"
-                    : "text-slate-200 hover:text-white"
-                }`}
-              >
-                ADM / Owner
-              </button>
-              <button
-                type="button"
-                onClick={() => alternarPerfil("colaborador")}
-                className={`px-2.5 py-1 rounded font-semibold transition-colors cursor-pointer ${
-                  perfil === "colaborador"
-                    ? "bg-blue-600 text-white"
-                    : "text-slate-200 hover:text-white"
-                }`}
-              >
-                Colaborador
-              </button>
-              <button
-                type="button"
-                onClick={() => alternarPerfil("fornecedor")}
-                className={`px-2.5 py-1 rounded font-semibold transition-colors cursor-pointer ${
-                  perfil === "fornecedor"
-                    ? "bg-emerald-500 text-slate-950"
-                    : "text-slate-200 hover:text-white"
-                }`}
-              >
-                Fornecedor
-              </button>
-            </div>
+          <div className="inline-flex items-center bg-black/50 border border-white/15 rounded-lg p-1 text-[11px]">
+            <button
+              type="button"
+              onClick={() => alternarPerfil("adm")}
+              className={`px-2.5 py-1 rounded font-semibold transition-colors cursor-pointer ${
+                perfil === "adm"
+                  ? "bg-amber-500 text-slate-950"
+                  : "text-slate-200 hover:text-white"
+              }`}
+            >
+              ADM / CEO
+            </button>
+            <button
+              type="button"
+              onClick={() => alternarPerfil("colaborador")}
+              className={`px-2.5 py-1 rounded font-semibold transition-colors cursor-pointer ${
+                perfil === "colaborador"
+                  ? "bg-blue-600 text-white"
+                  : "text-slate-200 hover:text-white"
+              }`}
+            >
+              Buyer / Sourcing
+            </button>
+            <button
+              type="button"
+              onClick={() => alternarPerfil("fornecedor")}
+              className={`px-2.5 py-1 rounded font-semibold transition-colors cursor-pointer ${
+                perfil === "fornecedor"
+                  ? "bg-emerald-500 text-slate-950"
+                  : "text-slate-200 hover:text-white"
+              }`}
+            >
+              Supplier
+            </button>
           </div>
         </div>
       </header>
 
-      {/* Conteúdo Principal */}
-      <main className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5 flex-1">
+      {/* Main Content */}
+      <main className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 space-y-4 flex-1">
         {avisoSistema && (
-          <div className="bg-emerald-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-sm flex items-center justify-between gap-2">
+          <div className="bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl border border-slate-700 flex items-center justify-between gap-2">
             <span>{avisoSistema}</span>
             <button
               type="button"
               onClick={() => setAvisoSistema(null)}
-              className="text-emerald-200 hover:text-white underline text-[11px] cursor-pointer"
+              className="text-amber-300 hover:text-amber-200 underline text-[11px] cursor-pointer"
             >
               Fechar
             </button>
           </div>
         )}
 
-        {/* Resumo Executivo Compacto */}
-        <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="bg-white rounded-xl border border-slate-200/90 px-4 py-3 shadow-2xs">
-            <p className="text-[11px] font-semibold uppercase text-slate-400">
-              Orçamentos / RFQ
+        {/* Procurement KPI Strip */}
+        <section className="bg-white rounded-xl border border-slate-200 grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 shadow-2xs">
+          <div className="px-4 py-3">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              RFQ / PR Pipeline
             </p>
             <div className="flex items-baseline justify-between mt-1">
-              <p className="text-xl font-bold text-slate-900">
+              <p className="text-lg font-bold text-slate-900">
                 {resumoFluxo.total}
               </p>
               <span className="text-[11px] text-slate-500">
-                {resumoFluxo.aguardandoReq} p/ REQ
+                {resumoFluxo.aguardandoReq} draft PR
               </span>
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-amber-200 px-4 py-3 shadow-2xs">
-            <p className="text-[11px] font-semibold uppercase text-amber-700">
-              Em Aprovação (REQ)
+          <div className="px-4 py-3">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700">
+              Pending Approval (PR)
             </p>
             <div className="flex items-baseline justify-between mt-1">
-              <p className="text-xl font-bold text-amber-900">
+              <p className="text-lg font-bold text-amber-800">
                 {resumoFluxo.emAprovacao}
               </p>
-              <span className="text-[11px] text-amber-700">Em alçada</span>
+              <span className="text-[11px] text-amber-700">In sign-off</span>
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-emerald-200 px-4 py-3 shadow-2xs">
-            <p className="text-[11px] font-semibold uppercase text-emerald-700">
-              POs Emitidas (NF-e)
+          <div className="px-4 py-3">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+              Issued POs (Committed)
             </p>
             <div className="flex items-baseline justify-between mt-1">
-              <p className="text-xl font-bold text-emerald-800">
+              <p className="text-lg font-bold text-emerald-800">
                 {resumoFluxo.poEmitida}
               </p>
               <span className="text-[11px] font-semibold text-emerald-700">
@@ -1452,31 +1504,31 @@ function OperacoesConteudo() {
             </div>
           </div>
 
-          <div className="bg-slate-900 text-white rounded-xl px-4 py-3 shadow-2xs">
-            <p className="text-[11px] font-semibold uppercase text-amber-300">
-              {temVisaoGlobal ? "Spend Homologado (12m)" : "Numeração Ativa"}
+          <div className="px-4 py-3 bg-slate-950 text-white rounded-b-xl sm:rounded-r-xl sm:rounded-bl-none">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+              {temVisaoGlobal ? "Addressable Spend (12m)" : "Active PO Sequence"}
             </p>
             <div className="flex items-baseline justify-between mt-1">
-              <p className="text-base font-bold text-emerald-400">
+              <p className="text-sm font-bold text-emerald-400">
                 {temVisaoGlobal
                   ? formatarMoeda(spendTotalCarteira)
-                  : `PO-${seqPO}`}
+                  : `PO-2026-${seqPO}`}
               </p>
               <span className="text-[11px] text-slate-400">
-                {temVisaoGlobal ? `${fornecedores.length} praças` : "Ativo"}
+                {temVisaoGlobal ? `${fornecedores.length} hubs` : "Ready"}
               </span>
             </div>
           </div>
         </section>
 
-        {/* Cartão do Fornecedor Ativo */}
+        {/* Active Supplier / Vendor Master Card */}
         <section
-          className={`bg-white rounded-2xl border ${tema.bordaDestaque} p-4 sm:p-5 shadow-2xs space-y-3`}
+          className={`bg-white rounded-xl border ${tema.bordaDestaque} p-4 shadow-2xs space-y-3`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5 flex-1 min-w-[260px]">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 flex-1 min-w-[260px]">
               <div
-                className={`w-11 h-11 rounded-xl ${fornecedorAtual.corBadge} text-white font-bold flex items-center justify-center text-sm shrink-0`}
+                className={`w-10 h-10 rounded-lg ${fornecedorAtual.corBadge} text-white font-bold flex items-center justify-center text-xs shrink-0`}
               >
                 {fornecedorAtual.sigla}
               </div>
@@ -1484,7 +1536,7 @@ function OperacoesConteudo() {
               <div className="flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${badgeEscopoCor(
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded border ${badgeEscopoCor(
                       fornecedorAtual.escopoAtuacao
                     )}`}
                   >
@@ -1492,17 +1544,17 @@ function OperacoesConteudo() {
                   </span>
                   <span className="text-xs text-slate-500">
                     {fornecedorAtual.cidade}/{fornecedorAtual.uf} •{" "}
-                    {fornecedorAtual.regiao} •{" "}
-                    <strong>{fornecedorAtual.regimeTributario}</strong>
+                    <strong>{fornecedorAtual.regimeTributario}</strong> • SLA:{" "}
+                    <strong>{fornecedorAtual.slaEntrega}</strong>
                   </span>
                   <span
-                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                    className={`text-[10px] font-semibold px-2 py-0.5 rounded ${
                       fornecedorAtual.contratoStatus === "Vigente"
                         ? "bg-emerald-100 text-emerald-800"
                         : "bg-amber-100 text-amber-800"
                     }`}
                   >
-                    Contrato: {fornecedorAtual.contratoStatus}
+                    MSA: {fornecedorAtual.contratoStatus}
                   </span>
                 </div>
 
@@ -1515,7 +1567,7 @@ function OperacoesConteudo() {
                       );
                       if (achado) selecionarFornecedor(achado);
                     }}
-                    className="w-full max-w-xl rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full max-w-xl rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
                   >
                     {fornecedores.map((f) => (
                       <option key={f.id} value={f.id}>
@@ -1524,7 +1576,7 @@ function OperacoesConteudo() {
                     ))}
                   </select>
                 ) : (
-                  <h2 className="text-base sm:text-lg font-bold text-slate-900">
+                  <h2 className="text-base font-bold text-slate-900">
                     {fornecedorAtual.nome}
                   </h2>
                 )}
@@ -1537,21 +1589,21 @@ function OperacoesConteudo() {
                 onClick={() =>
                   setDetalhesFornecedorAbertos(!detalhesFornecedorAbertos)
                 }
-                className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition-colors cursor-pointer"
               >
                 {detalhesFornecedorAbertos
-                  ? "Ocultar detalhes ▲"
-                  : "Ficha, Sourcing & Banco ▼"}
+                  ? "Ocultar Vendor Profile ▲"
+                  : "Vendor Profile & TCO ▼"}
               </button>
 
               <button
                 type="button"
                 onClick={() => abrirModalFornecedor("Mensagem")}
-                className="px-3.5 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-colors cursor-pointer"
               >
                 {perfil === "fornecedor"
-                  ? "Falar com Comprador"
-                  : "Mensagem / Reunião"}
+                  ? "Contato Sourcing"
+                  : "Supplier Comms"}
                 {mensagensDoFornecedor.length > 0 &&
                   ` (${mensagensDoFornecedor.length})`}
               </button>
@@ -1560,9 +1612,9 @@ function OperacoesConteudo() {
                 <button
                   type="button"
                   onClick={() => abrirModalFornecedor("Contestação")}
-                  className="px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  Contestar condição
+                  Raise Dispute
                 </button>
               )}
             </div>
@@ -1573,21 +1625,18 @@ function OperacoesConteudo() {
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                   <span>
-                    Razão Social: <strong>{fornecedorAtual.razaoSocial}</strong>
+                    Legal Entity: <strong>{fornecedorAtual.razaoSocial}</strong>
                   </span>
                   <span>
                     CNPJ: <strong>{fornecedorAtual.cnpj}</strong>
                   </span>
                   <span>
-                    SLA: <strong>{fornecedorAtual.slaEntrega}</strong>
-                  </span>
-                  <span>
-                    Contato: <strong>{fornecedorAtual.contatoNome}</strong> (
+                    Key Contact: <strong>{fornecedorAtual.contatoNome}</strong> (
                     {fornecedorAtual.contatoEmail})
                   </span>
                   {fornecedorAtual.rotaComex && (
                     <span className="text-indigo-800 font-medium">
-                      Rota: {fornecedorAtual.rotaComex}
+                      Trade Lane / Incoterms: {fornecedorAtual.rotaComex}
                     </span>
                   )}
                 </div>
@@ -1595,7 +1644,7 @@ function OperacoesConteudo() {
                 {perfil === "adm" && (
                   <div className="flex items-center gap-1.5">
                     <span className="text-[11px] text-slate-500">
-                      Status contratual:
+                      Contract status:
                     </span>
                     {(
                       ["Vigente", "Em Homologação", "Em Revisão"] as const
@@ -1606,7 +1655,7 @@ function OperacoesConteudo() {
                         onClick={() => alterarStatusContratoAdm(st)}
                         className={`px-2 py-0.5 rounded text-[11px] font-semibold cursor-pointer ${
                           fornecedorAtual.contratoStatus === st
-                            ? "bg-amber-500 text-slate-950"
+                            ? "bg-slate-900 text-white"
                             : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                         }`}
                       >
@@ -1622,7 +1671,7 @@ function OperacoesConteudo() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-400 text-slate-950">
-                        Estratégia de Categoria
+                        Category Strategy
                       </span>
                       <h3 className="text-sm font-bold">
                         {limparTituloOperacional(fornecedorAtual.caseTitulo)}
@@ -1631,21 +1680,21 @@ function OperacoesConteudo() {
 
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <span className="bg-white/10 px-2.5 py-1 rounded">
-                        Spend 12m:{" "}
+                        Annual Spend:{" "}
                         <strong className="text-amber-300">
                           {formatarMoeda(fornecedorAtual.spendAnualFicticio)}
                         </strong>{" "}
-                        ({fornecedorAtual.pedidosAnoFicticio} pedidos/ano)
+                        ({fornecedorAtual.pedidosAnoFicticio} POs/yr)
                       </span>
                       <span className="bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 px-2.5 py-1 rounded font-semibold">
-                        Meta de saving:{" "}
-                        {fornecedorAtual.savingPotencialPercentual}% (
+                        Saving target: {fornecedorAtual.savingPotencialPercentual}
+                        % (
                         {formatarMoeda(
                           (fornecedorAtual.spendAnualFicticio *
                             fornecedorAtual.savingPotencialPercentual) /
                             100
                         )}
-                        /ano)
+                        /yr)
                       </span>
                     </div>
                   </div>
@@ -1653,7 +1702,7 @@ function OperacoesConteudo() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                     <div className="bg-white/5 rounded-lg p-3 border border-white/10">
                       <p className="text-[10px] font-bold uppercase tracking-wider text-rose-300 mb-1">
-                        Diagnóstico &amp; Gargalo Operacional
+                        Supply Risk &amp; Bottleneck
                       </p>
                       <p className="text-slate-200 leading-relaxed">
                         {fornecedorAtual.caseDesafio}
@@ -1661,7 +1710,7 @@ function OperacoesConteudo() {
                     </div>
                     <div className="bg-white/5 rounded-lg p-3 border border-white/10">
                       <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-300 mb-1">
-                        Alavanca de Negociação &amp; TCO
+                        Sourcing Lever &amp; TCO Optimization
                       </p>
                       <p className="text-slate-200 leading-relaxed">
                         {fornecedorAtual.caseAlavancaSourcing}
@@ -1679,7 +1728,7 @@ function OperacoesConteudo() {
                   </p>
                   <p>
                     <span className="font-semibold text-slate-500">
-                      CONTA BANCÁRIA:
+                      SETTLEMENT ACCOUNT:
                     </span>{" "}
                     {fornecedorAtual.contaBancaria}
                   </p>
@@ -1712,30 +1761,30 @@ function OperacoesConteudo() {
           )}
         </section>
 
-        {/* Barra de Abas do Workspace */}
+        {/* Workspace Navigation Tabs */}
         {temVisaoGlobal && (
-          <nav className="bg-white rounded-xl border border-slate-200 p-1.5 flex flex-wrap items-center gap-1.5 shadow-2xs">
+          <nav className="bg-white rounded-xl border border-slate-200 p-1 flex flex-wrap items-center gap-1 shadow-2xs">
             <button
               type="button"
               onClick={() => setAbaAtiva("cotacao")}
-              className={`flex-1 min-w-[180px] py-2.5 px-4 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+              className={`flex-1 min-w-[180px] py-2 px-4 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
                 abaAtiva === "cotacao"
                   ? "bg-slate-900 text-white"
                   : "text-slate-600 hover:bg-slate-100"
               }`}
             >
-              1. Cotação &amp; Simulador Fiscal
+              1. RFQ &amp; Tax / TCO Calculator
             </button>
             <button
               type="button"
               onClick={() => setAbaAtiva("esteira")}
-              className={`flex-1 min-w-[180px] py-2.5 px-4 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer flex items-center justify-center gap-2 ${
+              className={`flex-1 min-w-[180px] py-2 px-4 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer flex items-center justify-center gap-2 ${
                 abaAtiva === "esteira"
                   ? "bg-slate-900 text-white"
                   : "text-slate-600 hover:bg-slate-100"
               }`}
             >
-              <span>2. Esteira P2P (REQ &amp; POs)</span>
+              <span>2. Workflow P2P (PR &amp; PO)</span>
               <span
                 className={`px-2 py-0.5 rounded-full text-[11px] ${
                   abaAtiva === "esteira"
@@ -1749,13 +1798,13 @@ function OperacoesConteudo() {
             <button
               type="button"
               onClick={() => setAbaAtiva("fornecedores")}
-              className={`flex-1 min-w-[180px] py-2.5 px-4 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer flex items-center justify-center gap-2 ${
+              className={`flex-1 min-w-[180px] py-2 px-4 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer flex items-center justify-center gap-2 ${
                 abaAtiva === "fornecedores"
                   ? "bg-slate-900 text-white"
                   : "text-slate-600 hover:bg-slate-100"
               }`}
             >
-              <span>3. Base de Fornecedores</span>
+              <span>3. Vendor Master</span>
               <span
                 className={`px-2 py-0.5 rounded-full text-[11px] ${
                   abaAtiva === "fornecedores"
@@ -1763,26 +1812,27 @@ function OperacoesConteudo() {
                     : "bg-slate-200 text-slate-800"
                 }`}
               >
-                {fornecedores.length} praças
+                {fornecedores.length} hubs
               </span>
             </button>
           </nav>
         )}
 
-        {/* ==================== ABA 1: COTAÇÃO & SIMULADOR FISCAL ==================== */}
+        {/* ==================== ABA 1: RFQ & TAX / TCO CALCULATOR ==================== */}
         {temVisaoGlobal && abaAtiva === "cotacao" && (
           <form
             onSubmit={handleGuardarOrcamento}
-            className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+            className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"
           >
-            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-5">
+            <div className="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-5">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
-                  <h2 className="text-lg font-bold text-slate-900">
-                    Orçamento &amp; Dados da Requisição
+                  <h2 className="text-base sm:text-lg font-bold text-slate-900">
+                    Purchase Requisition (PR) &amp; RFQ Specs
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Preencha o centro de custo, item e condições comerciais.
+                    Defina centro de custo, categoria de spend e condições
+                    comerciais.
                   </p>
                 </div>
                 <span className="text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md">
@@ -1790,15 +1840,16 @@ function OperacoesConteudo() {
                 </span>
               </div>
 
+              {/* Bloco 1: Governança de Cost Center & Requester */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
-                    Área Requisitante
+                    Business Unit / Área
                   </label>
                   <select
                     value={areaAtual.id}
                     onChange={(e) => handleTrocarArea(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
                   >
                     {AREAS_CORPORATIVAS.map((ar) => (
                       <option key={ar.id} value={ar.id}>
@@ -1810,12 +1861,12 @@ function OperacoesConteudo() {
 
                 <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
-                    Solicitante
+                    Requester
                   </label>
                   <select
                     value={requisitanteNome}
                     onChange={(e) => setRequisitanteNome(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
                   >
                     {areaAtual.requisitantes.map((reqNome) => (
                       <option key={reqNome} value={reqNome}>
@@ -1832,7 +1883,7 @@ function OperacoesConteudo() {
                   <select
                     value={costCenter}
                     onChange={(e) => setCostCenter(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
                   >
                     {COST_CENTERS.map((cc) => (
                       <option key={cc} value={cc}>
@@ -1849,7 +1900,7 @@ function OperacoesConteudo() {
                   <select
                     value={spendCategory}
                     onChange={(e) => setSpendCategory(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
                   >
                     {SPEND_CATEGORIES.map((sc) => (
                       <option key={sc} value={sc}>
@@ -1860,122 +1911,104 @@ function OperacoesConteudo() {
                 </div>
               </div>
 
-              {/* Preview automático da Matriz de Alçada conforme o valor */}
-              <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-3.5 text-xs space-y-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-bold text-amber-950">
-                    Alçada Automática para este Valor:
-                  </span>
-                  <span className="px-2 py-0.5 rounded bg-amber-200/80 text-amber-950 font-semibold text-[11px]">
-                    {calculos.totalNf <= 50000
-                      ? "Até R$ 50 mil (3 etapas)"
-                      : calculos.totalNf <= 100000
-                      ? "Até R$ 100 mil (4 etapas)"
-                      : "Acima de R$ 100 mil (5 etapas — CEO)"}
-                  </span>
-                </div>
-                <p className="text-amber-900 leading-relaxed">
-                  <strong>Fluxo:</strong> {requisitanteNome} (Requisitante) →{" "}
-                  {areaAtual.supervisor} → {areaAtual.gerente}
-                  {calculos.totalNf > 50000 && ` → ${areaAtual.vp}`}
-                  {calculos.totalNf > 100000 && ` → ${CEO_APROVADOR_FINAL}`}
-                </p>
-              </div>
-
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                  Item / Serviço do Catálogo Homologado
-                </label>
-                <select
-                  value={itemSelecionado.id}
-                  onChange={(e) => handleTrocarItem(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
-                >
-                  {fornecedorAtual.itens.map((it) => (
-                    <option key={it.id} value={it.id}>
-                      {it.nome} — {formatarMoeda(it.precoUnitario)} /{" "}
-                      {it.unidade}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-xs text-slate-600">
-                  Pedido mínimo:{" "}
-                  <strong>
-                    {itemSelecionado.pedidoMinimo.toLocaleString("pt-BR")}{" "}
-                    {itemSelecionado.unidade}
-                  </strong>{" "}
-                  • Lead time: <strong>{itemSelecionado.prazoEntrega}</strong>
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {/* Bloco 2: Catálogo & Condições Comerciais */}
+              <div className="pt-4 border-t border-slate-100 space-y-3.5">
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase text-slate-600 mb-1">
-                    Quantidade
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={quantidade}
-                    onChange={(e) => setQuantidade(Number(e.target.value))}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase text-slate-600 mb-1">
-                    Desconto (%)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    step="0.1"
-                    value={desconto}
-                    onChange={(e) => setDesconto(Number(e.target.value))}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase text-slate-600 mb-1">
-                    Modalidade
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                    Catalog Item / Service
                   </label>
                   <select
-                    value={modalidade}
-                    onChange={(e) => setModalidade(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium"
+                    value={itemSelecionado.id}
+                    onChange={(e) => handleTrocarItem(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
                   >
-                    <option>Compra Spot / Lote Único</option>
-                    <option>Contrato</option>
-                    <option>Programação Mensal</option>
-                    <option>Operação Comex (FOB / CIF)</option>
+                    {fornecedorAtual.itens.map((it) => (
+                      <option key={it.id} value={it.id}>
+                        {it.nome} — {formatarMoeda(it.precoUnitario)} /{" "}
+                        {it.unidade}
+                      </option>
+                    ))}
                   </select>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    MOQ:{" "}
+                    <strong>
+                      {itemSelecionado.pedidoMinimo.toLocaleString("pt-BR")}{" "}
+                      {itemSelecionado.unidade}
+                    </strong>{" "}
+                    • Lead time: <strong>{itemSelecionado.prazoEntrega}</strong>
+                  </p>
                 </div>
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase text-slate-600 mb-1">
-                    Pagamento
-                  </label>
-                  <select
-                    value={prazoPagamento}
-                    onChange={(e) => setPrazoPagamento(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium"
-                  >
-                    <option>À vista (PIX / TED)</option>
-                    <option>15 dias</option>
-                    <option>30 dias</option>
-                    <option>30 / 60 dias</option>
-                    <option>Carta de Crédito (Comex)</option>
-                  </select>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase text-slate-600 mb-1">
+                      Volume / Quantity
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={quantidade}
+                      onChange={(e) => setQuantidade(Number(e.target.value))}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase text-slate-600 mb-1">
+                      Negotiated Discount (%)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      step="0.1"
+                      value={desconto}
+                      onChange={(e) => setDesconto(Number(e.target.value))}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase text-slate-600 mb-1">
+                      Sourcing Mode
+                    </label>
+                    <select
+                      value={modalidade}
+                      onChange={(e) => setModalidade(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium"
+                    >
+                      <option>Spot Buy / Lote Único</option>
+                      <option>Blanket PO / Contrato</option>
+                      <option>Call-Off / Programação Mensal</option>
+                      <option>Comex (FOB / CIF / DDP)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase text-slate-600 mb-1">
+                      Payment Terms
+                    </label>
+                    <select
+                      value={prazoPagamento}
+                      onChange={(e) => setPrazoPagamento(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium"
+                    >
+                      <option>Prepayment (PIX / TED)</option>
+                      <option>Net 15 (15d)</option>
+                      <option>Net 30 (30d)</option>
+                      <option>Net 30 / 60 (30/60d)</option>
+                      <option>Letter of Credit (Comex)</option>
+                    </select>
+                  </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                <div className="border border-slate-200 rounded-xl p-3 space-y-2">
+              {/* Bloco 3: Anexo & NF-e Notes */}
+              <div className="pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-2">
                   <span className="block text-[11px] font-semibold uppercase text-slate-600">
-                    Proposta / Anexo Comercial
+                    Quote / Supporting Doc
                   </span>
                   <div className="flex items-center gap-2">
                     <label className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer">
-                      Anexar PDF
+                      Attach PDF
                       <input
                         type="file"
                         className="hidden"
@@ -1986,7 +2019,7 @@ function OperacoesConteudo() {
                       />
                     </label>
                     <span className="text-xs text-slate-500 truncate">
-                      {comprovanteNome || "Nenhum anexo"}
+                      {comprovanteNome || "No file attached"}
                     </span>
                   </div>
                   <label className="flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer">
@@ -1995,19 +2028,19 @@ function OperacoesConteudo() {
                       checked={enviarEmailAuto}
                       onChange={(e) => setEnviarEmailAuto(e.target.checked)}
                     />
-                    <span>Notificar fornecedor por e-mail</span>
+                    <span>Send RFQ / PO alert to vendor</span>
                   </label>
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-semibold uppercase text-slate-600 mb-1">
-                    Observações para NF-e / Entrega
+                    PO / NF-e Instructions
                   </label>
                   <textarea
-                    rows={3}
+                    rows={2}
                     value={observacoes}
                     onChange={(e) => setObservacoes(e.target.value)}
-                    placeholder="Ex.: Destacar nº da PO nos dados adicionais da NF-e..."
+                    placeholder="Ex.: Reference PO number in NF-e additional info..."
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
                   />
                 </div>
@@ -2015,10 +2048,10 @@ function OperacoesConteudo() {
             </div>
 
             <div className="lg:col-span-5 space-y-4">
-              <div className="bg-slate-950 text-white rounded-2xl p-5 shadow-sm space-y-3">
+              <div className="bg-slate-950 text-white rounded-xl p-5 shadow-sm space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                    Resumo Financeiro &amp; TCO
+                    Financial &amp; TCO Summary
                   </span>
                   <span className="text-[11px] text-slate-400">
                     {fornecedorAtual.regimeTributario}
@@ -2028,7 +2061,7 @@ function OperacoesConteudo() {
                 <div className="space-y-2 text-xs pt-1">
                   <div className="flex justify-between text-slate-300">
                     <span>
-                      Subtotal ({quantidade} {itemSelecionado.unidade}):
+                      Gross / Net Subtotal ({quantidade} {itemSelecionado.unidade}):
                     </span>
                     <span className="font-semibold text-white">
                       {formatarMoeda(calculos.subtotal)}
@@ -2036,43 +2069,55 @@ function OperacoesConteudo() {
                   </div>
                   <div className="flex justify-between text-slate-300">
                     <span>
-                      Carga tributária (
-                      {modoImposto === "por_fora" ? "por fora" : "inclusa"}):
+                      Tax impact (
+                      {modoImposto === "por_fora" ? "excluded" : "included"}):
                     </span>
                     <span>{formatarMoeda(calculos.cargaTributaria)}</span>
                   </div>
                   <div className="flex justify-between text-emerald-400">
-                    <span>Crédito tributário recuperável:</span>
+                    <span>Recoverable tax credits:</span>
                     <span>- {formatarMoeda(calculos.creditoEstimado)}</span>
                   </div>
                 </div>
 
                 <div className="pt-3 border-t border-slate-800 space-y-1">
                   <div className="flex items-baseline justify-between">
-                    <span className="text-sm font-bold">
-                      Total da Nota Fiscal:
-                    </span>
+                    <span className="text-sm font-bold">Total Invoice Value:</span>
                     <span className="text-2xl font-bold text-emerald-400">
                       {formatarMoeda(calculos.totalNf)}
                     </span>
                   </div>
                   <div className="flex justify-between text-xs text-slate-400">
-                    <span>Custo líquido efetivo (TCO):</span>
+                    <span>Net TCO:</span>
                     <span className="font-semibold text-slate-200">
                       {formatarMoeda(calculos.custoLiquido)}
                     </span>
                   </div>
                 </div>
 
+                {/* Resumo discreto da alçada aplicável */}
+                <div className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-[11px] space-y-0.5">
+                  <div className="flex items-center justify-between text-amber-300 font-semibold">
+                    <span>{resumoAlcadaCotacao.tier}</span>
+                    <span>{resumoAlcadaCotacao.etapas}</span>
+                  </div>
+                  <p className="text-slate-300">
+                    Final sign-off:{" "}
+                    <strong className="text-white">
+                      {resumoAlcadaCotacao.aprovadorFinal}
+                    </strong>
+                  </p>
+                </div>
+
                 <button
                   type="submit"
-                  className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition-colors cursor-pointer mt-2"
+                  className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition-colors cursor-pointer"
                 >
-                  Registrar Orçamento &amp; Seguir para REQ →
+                  Save RFQ &amp; Create Draft PR →
                 </button>
               </div>
 
-              <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+              <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-3">
                 <button
                   type="button"
                   onClick={() => setImpostosAbertos(!impostosAbertos)}
@@ -2080,15 +2125,14 @@ function OperacoesConteudo() {
                 >
                   <div>
                     <p className="text-xs font-bold text-slate-900">
-                      Parâmetros Tributários (ICMS, IPI, PIS/COFINS, DIFAL)
+                      Tax Matrix (ICMS, IPI, PIS/COFINS, DIFAL)
                     </p>
                     <p className="text-[11px] text-slate-500">
-                      Alíquotas atuais: ICMS {icms}% • IPI {ipi}% • PIS/COFINS{" "}
-                      {pisCofins}%
+                      ICMS {icms}% • IPI {ipi}% • PIS/COFINS {pisCofins}%
                     </p>
                   </div>
-                  <span className="text-xs font-semibold text-blue-700">
-                    {impostosAbertos ? "Recolher ▲" : "Ajustar ▼"}
+                  <span className="text-xs font-semibold text-slate-700">
+                    {impostosAbertos ? "Hide ▲" : "Configure ▼"}
                   </span>
                 </button>
 
@@ -2104,7 +2148,7 @@ function OperacoesConteudo() {
                             : "bg-white text-slate-700"
                         }`}
                       >
-                        + Impostos por fora
+                        Tax Excluded
                       </button>
                       <button
                         type="button"
@@ -2115,7 +2159,7 @@ function OperacoesConteudo() {
                             : "bg-white text-slate-700"
                         }`}
                       >
-                        Impostos inclusos
+                        Tax Included
                       </button>
                     </div>
 
@@ -2188,21 +2232,21 @@ function OperacoesConteudo() {
           </form>
         )}
 
-        {/* ==================== ABA 2 (ou VISÃO FORNECEDOR): ESTEIRA P2P ==================== */}
+        {/* ==================== ABA 2 (ou VISÃO FORNECEDOR): WORKFLOW P2P ==================== */}
         {(abaAtiva === "esteira" || perfil === "fornecedor") && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {perfil === "fornecedor" && (
-              <aside className="lg:col-span-4 bg-white rounded-2xl border border-emerald-200 p-5 shadow-2xs space-y-4">
+              <aside className="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-4">
                 <div>
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
-                    Suporte &amp; Faturamento
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                    Vendor Desk &amp; Billing
                   </span>
                   <h2 className="text-base font-bold text-slate-900 mt-0.5">
-                    Atendimento ao Parceiro
+                    Buyer &amp; Compliance Contact
                   </h2>
                 </div>
 
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1.5 text-xs">
+                <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 space-y-1 text-xs">
                   <p className="font-bold text-slate-900">
                     {COLABORADOR_RESPONSAVEL.nome}
                   </p>
@@ -2218,25 +2262,26 @@ function OperacoesConteudo() {
                       onClick={() => abrirModalFornecedor("Ajuda")}
                       className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-semibold text-slate-800 cursor-pointer"
                     >
-                      Dúvidas NF-e
+                      NF-e &amp; PO Help
                     </button>
                     <button
                       type="button"
                       onClick={() => abrirModalFornecedor("Contestação")}
                       className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-semibold cursor-pointer"
                     >
-                      Contestar pedido
+                      Raise Dispute
                     </button>
                   </div>
                 </div>
 
-                <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 text-xs text-emerald-950 space-y-1">
-                  <p className="font-bold">Instrução para emissão de NF-e</p>
+                <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 text-xs text-slate-700 space-y-1">
+                  <p className="font-bold text-slate-900">
+                    E-Invoicing (NF-e) Rule
+                  </p>
                   <p className="leading-relaxed">
-                    Após aprovação de toda a alçada interna, o código{" "}
-                    <strong>PO-2026-XXXX</strong> ficará disponível no card ao
-                    lado. Informe esse número no campo de pedido/observações da
-                    NF-e.
+                    Once all approval tiers complete, the{" "}
+                    <strong>PO-2026-XXXX</strong> number is issued. Include this
+                    PO reference on your NF-e before dispatch.
                   </p>
                 </div>
               </aside>
@@ -2245,16 +2290,16 @@ function OperacoesConteudo() {
             <section
               className={`${
                 perfil === "fornecedor" ? "lg:col-span-8" : "lg:col-span-12"
-              } bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-4`}
+              } bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-4`}
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-lg font-bold text-slate-900">
-                    Esteira Procure-to-Pay — Orçamentos, Requisições (REQ) e POs
+                  <h2 className="text-base sm:text-lg font-bold text-slate-900">
+                    Procure-to-Pay Workflow — PRs, Approval Matrix &amp; POs
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Aprovação sequencial por alçada de valor com rastreamento de
-                    responsáveis em tempo real.
+                    Tiered sign-off by spend threshold with live approver
+                    ownership tracking.
                   </p>
                 </div>
 
@@ -2270,7 +2315,7 @@ function OperacoesConteudo() {
                             : "text-slate-600"
                         }`}
                       >
-                        Fornecedor atual
+                        Selected Vendor
                       </button>
                       <button
                         type="button"
@@ -2281,16 +2326,16 @@ function OperacoesConteudo() {
                             : "text-slate-600"
                         }`}
                       >
-                        Toda a rede ({orcamentos.length})
+                        All Vendors ({orcamentos.length})
                       </button>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => setAbaAtiva("cotacao")}
-                      className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
                     >
-                      + Novo Orçamento
+                      + New PR / RFQ
                     </button>
                   </div>
                 )}
@@ -2299,11 +2344,11 @@ function OperacoesConteudo() {
               <div className="flex flex-wrap items-center gap-1.5">
                 {(
                   [
-                    { id: "Todos", label: "Todos" },
-                    { id: "Orcamento Criado", label: "1. Orçamento" },
-                    { id: "Em Aprovacao (REQ)", label: "2. Em Aprovação (REQ)" },
-                    { id: "PO Emitida (Aprovado)", label: "3. PO Emitida" },
-                    { id: "Cancelado", label: "Cancelados" },
+                    { id: "Todos", label: "All" },
+                    { id: "Orcamento Criado", label: "1. Draft RFQ/PR" },
+                    { id: "Em Aprovacao (REQ)", label: "2. Pending Sign-off" },
+                    { id: "PO Emitida (Aprovado)", label: "3. PO Issued" },
+                    { id: "Cancelado", label: "Cancelled" },
                   ] as const
                 ).map((tab) => (
                   <button
@@ -2324,7 +2369,7 @@ function OperacoesConteudo() {
               {orcamentosVisiveis.length === 0 ? (
                 <div className="border border-dashed border-slate-300 rounded-xl p-10 text-center space-y-3 bg-slate-50/60">
                   <p className="text-sm font-medium text-slate-700">
-                    Nenhum registro encontrado nesta etapa.
+                    No P2P records match this filter.
                   </p>
                   {temVisaoGlobal && (
                     <button
@@ -2332,32 +2377,38 @@ function OperacoesConteudo() {
                       onClick={() => setAbaAtiva("cotacao")}
                       className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold cursor-pointer"
                     >
-                      Criar primeiro orçamento
+                      Create first PR / RFQ
                     </button>
                   )}
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-3">
                   {orcamentosVisiveis.map((orc) => {
-                    const trilha =
+                    const trilhaBruta =
                       orc.trilhaAprovacao && orc.trilhaAprovacao.length > 0
                         ? orc.trilhaAprovacao
                         : construirTrilhaPorValor(
                             orc,
                             orc.requisicaoGeradaEm || orc.criadoEm
                           );
-                    const aprovadorPendenteAtual = trilha.find(
-                      (t) => t.status === "pendente"
+                    const trilha = normalizarTrilhaParaExibicao(
+                      orc,
+                      trilhaBruta
                     );
-                    const isUltimaEtapaAprovacao =
-                      aprovadorPendenteAtual &&
-                      aprovadorPendenteAtual.ordem === trilha.length;
+                    const pendenteAtual =
+                      orc.etapaFluxo === "Em Aprovacao (REQ)"
+                        ? trilha.find((t) => t.status === "pendente")
+                        : undefined;
+                    const isUltimaEtapa =
+                      pendenteAtual && pendenteAtual.ordem === trilha.length;
+                    const expandida = Boolean(trilhasExpandidas[orc.id]);
 
                     return (
                       <div
                         key={orc.id}
-                        className="rounded-xl border border-slate-200 p-4 space-y-3.5 bg-white shadow-2xs"
+                        className="rounded-xl border border-slate-200 p-4 space-y-3 bg-white shadow-2xs"
                       >
+                        {/* Linha principal compacta */}
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="space-y-1">
                             <div className="flex flex-wrap items-center gap-1.5">
@@ -2375,137 +2426,155 @@ function OperacoesConteudo() {
                                 </span>
                               )}
                               <span
-                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                className={`text-[10px] font-bold px-2 py-0.5 rounded ${
                                   orc.etapaFluxo === "PO Emitida (Aprovado)"
-                                    ? "bg-emerald-600 text-white"
+                                    ? "bg-emerald-700 text-white"
                                     : orc.etapaFluxo === "Em Aprovacao (REQ)"
                                     ? "bg-amber-500 text-slate-950"
                                     : orc.etapaFluxo === "Orcamento Criado"
-                                    ? "bg-blue-100 text-blue-800"
+                                    ? "bg-slate-200 text-slate-800"
                                     : "bg-rose-100 text-rose-800"
                                 }`}
                               >
-                                {orc.etapaFluxo}
+                                {orc.etapaFluxo === "PO Emitida (Aprovado)"
+                                  ? "PO Issued"
+                                  : orc.etapaFluxo === "Em Aprovacao (REQ)"
+                                  ? "Pending Approval"
+                                  : orc.etapaFluxo === "Orcamento Criado"
+                                  ? "Draft PR"
+                                  : orc.etapaFluxo}
+                              </span>
+                              <span className="text-[11px] text-slate-500">
+                                {orc.totalNf <= 50000
+                                  ? "Tier 1 (≤ R$ 50k)"
+                                  : orc.totalNf <= 100000
+                                  ? "Tier 2 (≤ R$ 100k)"
+                                  : "Tier 3 (> R$ 100k)"}
                               </span>
                             </div>
 
                             <p className="text-sm font-bold text-slate-900">
                               {orc.fornecedorNome} — {orc.itemNome}
                             </p>
-                            <p className="text-xs text-slate-600">
-                              Qtd: <strong>{orc.quantidade}</strong> •{" "}
-                              {orc.modalidade} • {orc.prazoPagamento} •{" "}
-                              {orc.costCenter} ({orc.spendCategory})
+                            <p className="text-xs text-slate-500">
+                              {orc.quantidade} un. • {orc.modalidade} •{" "}
+                              {orc.prazoPagamento} • {orc.costCenter}
                             </p>
                           </div>
 
                           <div className="text-right">
-                            <p className="text-base font-bold text-emerald-700">
+                            <p className="text-base font-bold text-slate-900">
                               {formatarMoeda(orc.totalNf)}
                             </p>
-                            <p className="text-[11px] text-slate-500">
-                              TCO líquido: {formatarMoeda(orc.custoLiquido)}
+                            <p className="text-[11px] text-emerald-700 font-medium">
+                              TCO: {formatarMoeda(orc.custoLiquido)}
                             </p>
                           </div>
                         </div>
 
-                        {/* Destaque de Pendência Atual */}
-                        {orc.etapaFluxo === "Em Aprovacao (REQ)" &&
-                          aprovadorPendenteAtual && (
-                            <div className="bg-amber-50 border border-amber-300 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                              <div className="flex items-center gap-2 text-xs text-amber-950">
-                                <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
-                                <span>
-                                  <strong>Pendente de aprovação com:</strong>{" "}
-                                  {aprovadorPendenteAtual.responsavel} (Etapa{" "}
-                                  {aprovadorPendenteAtual.ordem} de{" "}
-                                  {trilha.length})
-                                </span>
-                              </div>
-                              <span className="text-[11px] font-semibold text-amber-900 bg-amber-200/70 px-2 py-0.5 rounded">
-                                {aprovadorPendenteAtual.cargo}
-                              </span>
-                            </div>
-                          )}
+                        {/* Faixa limpa de responsável pendente (apenas quando em aprovação) */}
+                        {pendenteAtual && (
+                          <div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
+                            <span>
+                              <strong>Awaiting sign-off:</strong>{" "}
+                              {pendenteAtual.responsavel}
+                            </span>
+                            <span className="text-[11px] font-semibold bg-amber-200/70 px-2 py-0.5 rounded">
+                              Step {pendenteAtual.ordem}/{trilha.length} •{" "}
+                              {pendenteAtual.cargo}
+                            </span>
+                          </div>
+                        )}
 
-                        {/* Trilha Detalhada de Aprovadores & Responsáveis */}
-                        <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                              Trilha de Alçada &amp; Responsáveis (
-                              {orc.totalNf <= 50000
-                                ? "Até R$ 50 mil"
-                                : orc.totalNf <= 100000
-                                ? "Até R$ 100 mil"
-                                : "Acima de R$ 100 mil"}
-                              )
-                            </p>
-                            {orc.numeroPO && (
-                              <span className="text-[11px] font-bold text-emerald-700">
-                                ✓ PO Emitida em {orc.poEmitidaEm}
-                              </span>
-                            )}
+                        {/* Trilha horizontal limpa de responsáveis */}
+                        <div className="bg-slate-50 border border-slate-200/90 rounded-lg px-3 py-2.5 space-y-2">
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {trilha.map((etapa, idx) => (
+                                <React.Fragment key={etapa.ordem}>
+                                  <span
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded font-medium ${
+                                      etapa.status === "concluido"
+                                        ? "bg-emerald-100 text-emerald-900"
+                                        : etapa.status === "pendente"
+                                        ? "bg-amber-200 text-amber-950 font-bold"
+                                        : etapa.status === "reprovado"
+                                        ? "bg-rose-100 text-rose-900"
+                                        : "bg-white border border-slate-200 text-slate-500"
+                                    }`}
+                                  >
+                                    <span>
+                                      {etapa.status === "concluido"
+                                        ? "✓"
+                                        : etapa.status === "pendente"
+                                        ? "•"
+                                        : etapa.ordem}
+                                    </span>
+                                    <span>{etapa.cargo}:</span>
+                                    <span>
+                                      {nomeCurtoResponsavel(etapa.responsavel)}
+                                    </span>
+                                  </span>
+                                  {idx < trilha.length - 1 && (
+                                    <span className="text-slate-400">→</span>
+                                  )}
+                                </React.Fragment>
+                              ))}
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setTrilhasExpandidas((prev) => ({
+                                  ...prev,
+                                  [orc.id]: !prev[orc.id],
+                                }))
+                              }
+                              className="text-[11px] font-semibold text-slate-600 hover:text-slate-900 shrink-0 cursor-pointer"
+                            >
+                              {expandida ? "Ocultar log ▲" : "Audit log ▼"}
+                            </button>
                           </div>
 
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                            {trilha.map((etapa) => {
-                              const statusVisual =
-                                orc.etapaFluxo === "Orcamento Criado" &&
-                                etapa.ordem > 1
-                                  ? "aguardando"
-                                  : etapa.status;
-
-                              return (
+                          {expandida && (
+                            <div className="pt-2 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-[11px]">
+                              {trilha.map((etapa) => (
                                 <div
                                   key={etapa.ordem}
-                                  className={`rounded-lg border px-3 py-2 text-xs space-y-0.5 ${
-                                    statusVisual === "concluido"
-                                      ? "bg-emerald-50/80 border-emerald-300 text-emerald-950"
-                                      : statusVisual === "pendente"
-                                      ? "bg-amber-50 border-amber-400 text-amber-950 ring-1 ring-amber-400/50"
-                                      : statusVisual === "reprovado"
-                                      ? "bg-rose-50 border-rose-300 text-rose-950"
-                                      : "bg-white border-slate-200 text-slate-500"
-                                  }`}
+                                  className="bg-white border border-slate-200 rounded p-2 space-y-0.5"
                                 >
-                                  <div className="flex items-center justify-between font-bold text-[11px]">
+                                  <div className="flex justify-between font-bold text-slate-800">
                                     <span>
                                       {etapa.ordem}. {etapa.cargo}
                                     </span>
-                                    <span>
-                                      {statusVisual === "concluido"
-                                        ? "✓ Aprovado"
-                                        : statusVisual === "pendente"
-                                        ? "⏳ Pendente"
-                                        : statusVisual === "reprovado"
-                                        ? "✕ Devolvido"
-                                        : "Aguardando"}
+                                    <span className="uppercase text-[10px]">
+                                      {etapa.status}
                                     </span>
                                   </div>
-                                  <p className="font-medium leading-snug">
+                                  <p className="text-slate-700">
                                     {etapa.responsavel}
                                   </p>
                                   {etapa.dataHora && (
-                                    <p className="text-[10px] opacity-75">
-                                      Registrado em: {etapa.dataHora}
+                                    <p className="text-[10px] text-slate-400">
+                                      Timestamp: {etapa.dataHora}
                                     </p>
                                   )}
                                 </div>
-                              );
-                            })}
-                          </div>
+                              ))}
+                            </div>
+                          )}
                         </div>
 
                         {orc.motivoReprovacao && (
                           <div className="bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 text-xs text-rose-900">
-                            <strong>Motivo da devolução:</strong>{" "}
+                            <strong>Clarification / Return:</strong>{" "}
                             {orc.motivoReprovacao}
                           </div>
                         )}
 
                         {orc.contestacaoFornecedor && (
                           <div className="bg-amber-50 border border-amber-300 rounded-lg px-3 py-2 text-xs text-amber-950">
-                            <strong>Contestação do Fornecedor:</strong>{" "}
+                            <strong>Supplier Dispute:</strong>{" "}
                             {orc.contestacaoFornecedor.motivo} —{" "}
                             {orc.contestacaoFornecedor.detalhes}
                           </div>
@@ -2521,32 +2590,32 @@ function OperacoesConteudo() {
                                   onClick={() => gerarRequisicao(orc)}
                                   className="px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold cursor-pointer"
                                 >
-                                  Abrir REQ &amp; Iniciar Alçada →
+                                  Submit PR to Matrix →
                                 </button>
                               )}
 
                               {orc.etapaFluxo === "Em Aprovacao (REQ)" &&
-                                aprovadorPendenteAtual && (
+                                pendenteAtual && (
                                   <>
                                     <button
                                       type="button"
                                       onClick={() => avancarAprovacaoEtapa(orc)}
                                       className={`px-3.5 py-1.5 rounded-lg text-white text-xs font-bold cursor-pointer ${
-                                        isUltimaEtapaAprovacao
-                                          ? "bg-emerald-600 hover:bg-emerald-500"
-                                          : "bg-blue-700 hover:bg-blue-600"
+                                        isUltimaEtapa
+                                          ? "bg-emerald-700 hover:bg-emerald-600"
+                                          : "bg-slate-900 hover:bg-slate-800"
                                       }`}
                                     >
-                                      {isUltimaEtapaAprovacao
-                                        ? `✓ Aprovar (${aprovadorPendenteAtual.cargo}) & Emitir PO`
-                                        : `✓ Aprovar etapa: ${aprovadorPendenteAtual.cargo} →`}
+                                      {isUltimaEtapa
+                                        ? `✓ Final Sign-off (${pendenteAtual.cargo}) & Issue PO`
+                                        : `✓ Approve (${pendenteAtual.cargo}) →`}
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => reprovarRequisicao(orc)}
                                       className="px-3 py-1.5 rounded-lg border border-rose-300 hover:bg-rose-50 text-rose-700 text-xs font-semibold cursor-pointer"
                                     >
-                                      Devolver
+                                      Return PR
                                     </button>
                                   </>
                                 )}
@@ -2558,9 +2627,9 @@ function OperacoesConteudo() {
                                     onClick={() =>
                                       copiarTexto(orc.numeroPO!, "Número da PO")
                                     }
-                                    className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
+                                    className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
                                   >
-                                    Copiar {orc.numeroPO}
+                                    Copy {orc.numeroPO}
                                   </button>
                                 )}
                             </div>
@@ -2571,8 +2640,8 @@ function OperacoesConteudo() {
                               className="text-xs text-slate-500 hover:text-slate-900 underline cursor-pointer"
                             >
                               {orc.etapaFluxo === "Cancelado"
-                                ? "Reabrir"
-                                : "Cancelar"}
+                                ? "Reopen PR"
+                                : "Cancel"}
                             </button>
                           </div>
                         ) : (
@@ -2586,9 +2655,9 @@ function OperacoesConteudo() {
                                     "Número da PO para NF-e"
                                   )
                                 }
-                                className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer"
+                                className="px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer"
                               >
-                                Copiar PO p/ NF-e ({orc.numeroPO})
+                                Copy PO for NF-e ({orc.numeroPO})
                               </button>
                             )}
                             <button
@@ -2598,7 +2667,7 @@ function OperacoesConteudo() {
                               }
                               className="px-3.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-semibold cursor-pointer"
                             >
-                              Contestar condição
+                              Raise Dispute
                             </button>
                           </div>
                         )}
@@ -2611,17 +2680,17 @@ function OperacoesConteudo() {
           </div>
         )}
 
-        {/* ==================== ABA 3: BASE DE FORNECEDORES (20 PRAÇAS) ==================== */}
+        {/* ==================== ABA 3: VENDOR MASTER (20 HUBS) ==================== */}
         {temVisaoGlobal && abaAtiva === "fornecedores" && (
-          <section className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-5">
+          <section className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">
-                  Rede de Fornecedores Homologados ({fornecedores.length}{" "}
-                  Praças)
+                <h2 className="text-base sm:text-lg font-bold text-slate-900">
+                  Vendor Master &amp; Sourcing Matrix ({fornecedores.length}{" "}
+                  Hubs)
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Filtre por região, segmento ou escopo logístico (Local,
+                  Filtre por região, categoria de spend ou escopo (Local,
                   Nacional, Importação e Exportação).
                 </p>
               </div>
@@ -2647,7 +2716,7 @@ function OperacoesConteudo() {
                         : "bg-slate-100 hover:bg-slate-200 text-slate-700"
                     }`}
                   >
-                    {reg === "TODAS" ? "Todas as Regiões" : reg}
+                    {reg === "TODAS" ? "All Regions" : reg}
                   </button>
                 ))}
               </div>
@@ -2658,7 +2727,7 @@ function OperacoesConteudo() {
                 type="text"
                 value={buscaFornecedor}
                 onChange={(e) => setBuscaFornecedor(e.target.value)}
-                placeholder="Pesquisar por cidade, UF, empresa, CNPJ ou item..."
+                placeholder="Search hub, UF, supplier, CNPJ or SKU..."
                 className="sm:col-span-6 rounded-lg border border-slate-300 px-3.5 py-2 text-xs"
               />
               <select
@@ -2668,7 +2737,7 @@ function OperacoesConteudo() {
               >
                 {categoriasDisponiveis.map((cat) => (
                   <option key={cat} value={cat}>
-                    {cat === "TODAS" ? "Todos os Segmentos" : cat}
+                    {cat === "TODAS" ? "All Categories" : cat}
                   </option>
                 ))}
               </select>
@@ -2677,7 +2746,7 @@ function OperacoesConteudo() {
                 onChange={(e) => setFiltroEscopo(e.target.value)}
                 className="sm:col-span-3 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium"
               >
-                <option value="TODOS">Todos os Escopos</option>
+                <option value="TODOS">All Trade / Supply Scopes</option>
                 <option value="Local / Regional">Local / Regional</option>
                 <option value="Nacional">Nacional</option>
                 <option value="Importação">Importação</option>
@@ -2696,7 +2765,7 @@ function OperacoesConteudo() {
                     key={f.id}
                     className={`rounded-xl border p-4 transition-all flex flex-col justify-between gap-3 ${
                       selecionado
-                        ? "border-blue-600 bg-blue-50/40 shadow-2xs"
+                        ? "border-slate-900 bg-slate-50/70 shadow-2xs"
                         : "border-slate-200 hover:border-slate-300 bg-white"
                     }`}
                   >
@@ -2738,12 +2807,12 @@ function OperacoesConteudo() {
 
                     <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
                       <span className="text-slate-600">
-                        Spend 12m:{" "}
+                        Annual Spend:{" "}
                         <strong className="text-slate-900">
                           {formatarMoeda(f.spendAnualFicticio)}
                         </strong>{" "}
                         <span className="text-emerald-700 font-semibold">
-                          (-{f.savingPotencialPercentual}%)
+                          (-{f.savingPotencialPercentual}% saving)
                         </span>
                       </span>
 
@@ -2752,7 +2821,7 @@ function OperacoesConteudo() {
                         onClick={() => selecionarFornecedor(f, true)}
                         className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer"
                       >
-                        Cotar com este fornecedor →
+                        Launch RFQ →
                       </button>
                     </div>
                   </div>
@@ -2769,17 +2838,17 @@ function OperacoesConteudo() {
           <div className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-700">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                   {perfil === "fornecedor"
-                    ? `Destino: ${COLABORADOR_RESPONSAVEL.email}`
-                    : `Canal Direto • ${fornecedorAtual.nome}`}
+                    ? `To: ${COLABORADOR_RESPONSAVEL.email}`
+                    : `Supplier Channel • ${fornecedorAtual.nome}`}
                 </p>
                 <h3 className="text-lg font-bold text-slate-900">
                   {tipoContato === "Contestação"
-                    ? "Registrar Contestação"
+                    ? "Raise Commercial / PO Dispute"
                     : tipoContato === "Ajuda"
-                    ? "Suporte ao Fornecedor"
-                    : "Mensagem ou Solicitação de Reunião"}
+                    ? "Vendor Compliance & NF-e Support"
+                    : "Supplier Message / Alignment Call"}
                 </h3>
               </div>
               <button
@@ -2787,7 +2856,7 @@ function OperacoesConteudo() {
                 onClick={() => setModalMensagemAberto(false)}
                 className="text-xs font-semibold text-slate-500 hover:text-slate-900 px-2.5 py-1 rounded-lg border border-slate-200 cursor-pointer"
               >
-                Fechar
+                Close
               </button>
             </div>
 
@@ -2795,7 +2864,7 @@ function OperacoesConteudo() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Tipo de contato
+                    Thread type
                   </label>
                   <select
                     value={tipoContato}
@@ -2828,14 +2897,14 @@ function OperacoesConteudo() {
                 {perfil === "fornecedor" && tipoContato === "Contestação" && (
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Orçamento / PO contestado
+                      Related PR / PO
                     </label>
                     <select
                       value={orcamentoAlvoId}
                       onChange={(e) => setOrcamentoAlvoId(e.target.value)}
                       className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
                     >
-                      <option value="">Selecione um registro...</option>
+                      <option value="">Select record...</option>
                       {orcamentosVisiveis.map((o) => (
                         <option key={o.id} value={o.id}>
                           {o.id}
@@ -2850,7 +2919,7 @@ function OperacoesConteudo() {
                 {tipoContato === "Solicitação de Reunião" && (
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Data / Horário sugerido
+                      Proposed slot
                     </label>
                     <input
                       type="text"
@@ -2865,26 +2934,26 @@ function OperacoesConteudo() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Assunto
+                  Subject
                 </label>
                 <input
                   type="text"
                   value={assuntoContato}
                   onChange={(e) => setAssuntoContato(e.target.value)}
-                  placeholder="Informe o assunto..."
+                  placeholder="Enter subject..."
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Mensagem / Detalhes
+                  Details
                 </label>
                 <textarea
                   rows={3}
                   value={textoContato}
                   onChange={(e) => setTextoContato(e.target.value)}
-                  placeholder="Descreva os detalhes da solicitação..."
+                  placeholder="Describe commercial terms, SLA, lead time or tax clarification..."
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
                 />
               </div>
@@ -2893,14 +2962,14 @@ function OperacoesConteudo() {
                 type="submit"
                 className="w-full py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
               >
-                Enviar mensagem
+                Submit &amp; Log Thread
               </button>
             </form>
 
             {mensagensDoFornecedor.length > 0 && (
               <div className="pt-3 border-t border-slate-100 space-y-2 max-h-44 overflow-y-auto">
                 <p className="text-[11px] font-semibold uppercase text-slate-400">
-                  Histórico recente ({mensagensDoFornecedor.length})
+                  Recent log ({mensagensDoFornecedor.length})
                 </p>
                 {mensagensDoFornecedor.map((m) => (
                   <div
@@ -2914,8 +2983,8 @@ function OperacoesConteudo() {
                       <span className="text-slate-400">{m.criadoEm}</span>
                     </div>
                     {m.dataReuniao && (
-                      <p className="text-[11px] text-blue-700 font-medium">
-                        Agenda sugerida: {m.dataReuniao}
+                      <p className="text-[11px] text-slate-700 font-medium">
+                        Slot: {m.dataReuniao}
                       </p>
                     )}
                     <p className="text-slate-600">{m.conteudo}</p>
@@ -2935,7 +3004,7 @@ export default function OperacoesPage() {
     <Suspense
       fallback={
         <div className="min-h-screen bg-slate-100 flex items-center justify-center text-sm text-slate-600">
-          Carregando painel operacional da Atlas Supply &amp; Comércio...
+          Carregando workspace de Procurement — Atlas Supply &amp; Comércio...
         </div>
       }
     >
