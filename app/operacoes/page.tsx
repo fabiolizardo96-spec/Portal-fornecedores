@@ -19,13 +19,23 @@ type EtapaFluxoCompra =
   | "Reprovado"
   | "Cancelado";
 
+interface EtapaAprovacaoItem {
+  ordem: number;
+  cargo: "Requisitante" | "Supervisor" | "Gerente" | "VP da Área" | "CEO & Founder";
+  responsavel: string;
+  status: "concluido" | "pendente" | "aguardando" | "reprovado";
+  dataHora?: string;
+}
+
 interface AreaCorporativa {
   id: string;
   nome: string;
   costCenterPadrao: string;
   spendCategoryPadrao: string;
   requisitantes: string[];
-  aprovadorArea: string;
+  supervisor: string;
+  gerente: string;
+  vp: string;
 }
 
 interface OrcamentoRegistro {
@@ -61,6 +71,7 @@ interface OrcamentoRegistro {
   numeroRequisicao?: string;
   alcadaAprovacao?: string;
   requisicaoGeradaEm?: string;
+  trilhaAprovacao?: EtapaAprovacaoItem[];
   numeroPO?: string;
   aprovadoPor?: string;
   poEmitidaEm?: string;
@@ -86,6 +97,8 @@ interface MensagemRegistro {
   criadoEm: string;
 }
 
+const CEO_APROVADOR_FINAL = "Fabio Lizardo (CEO & Founder)";
+
 const AREAS_CORPORATIVAS: AreaCorporativa[] = [
   {
     id: "operacoes",
@@ -93,7 +106,9 @@ const AREAS_CORPORATIVAS: AreaCorporativa[] = [
     costCenterPadrao: "CC-101 • Produção & Manufatura",
     spendCategoryPadrao: "Matéria-Prima & Insumos Diretos",
     requisitantes: ["Camila Rocha", "Diego Martins", "Felipe Tavares"],
-    aprovadorArea: "Rogério Tavares (Gerente de Operações)",
+    supervisor: "Ricardo Nogueira (Supervisor de Produção)",
+    gerente: "Rogério Tavares (Gerente de Operações)",
+    vp: "Marcelo Vasconcellos (VP de Operações & Supply)",
   },
   {
     id: "logistica",
@@ -101,7 +116,9 @@ const AREAS_CORPORATIVAS: AreaCorporativa[] = [
     costCenterPadrao: "CC-102 • Logística & Distribuição",
     spendCategoryPadrao: "Frete, Logística & Comex",
     requisitantes: ["Patrícia Alves", "Thiago Ferreira", "Aline Castro"],
-    aprovadorArea: "Sônia Menezes (Coordenadora de Logística)",
+    supervisor: "Renato Farias (Supervisor de Logística)",
+    gerente: "Sônia Menezes (Gerente de Logística)",
+    vp: "Patrícia Mendonça (VP de Logística & Distribuição)",
   },
   {
     id: "comex",
@@ -109,7 +126,9 @@ const AREAS_CORPORATIVAS: AreaCorporativa[] = [
     costCenterPadrao: "CC-103 • Comex & Operações Aduaneiras",
     spendCategoryPadrao: "Frete, Logística & Comex",
     requisitantes: ["Beatriz Ramos", "Caio Nogueira", "Marina Peixoto"],
-    aprovadorArea: "Eduardo Vasconcelos (Head de Comex)",
+    supervisor: "Carla Guimarães (Supervisora Aduaneira)",
+    gerente: "Eduardo Vasconcelos (Gerente de Comex)",
+    vp: "Alexandre Drummond (VP de Comércio Exterior)",
   },
   {
     id: "ti",
@@ -117,7 +136,9 @@ const AREAS_CORPORATIVAS: AreaCorporativa[] = [
     costCenterPadrao: "CC-104 • TI & Sistemas",
     spendCategoryPadrao: "TI, Software & Infraestrutura",
     requisitantes: ["Rafael Souza", "Juliana Lima", "Lucas Mendes"],
-    aprovadorArea: "Andréia Campos (Gerente de TI)",
+    supervisor: "Bruno Salgado (Supervisor de Infraestrutura)",
+    gerente: "Andréia Campos (Gerente de TI)",
+    vp: "Renata Alencar (VP de Tecnologia & Digital)",
   },
   {
     id: "facilities",
@@ -125,7 +146,9 @@ const AREAS_CORPORATIVAS: AreaCorporativa[] = [
     costCenterPadrao: "CC-105 • Facilities & Predial",
     spendCategoryPadrao: "Manutenção, Predial & Facilities",
     requisitantes: ["Marcos Oliveira", "Vanessa Duarte", "Rodrigo Paiva"],
-    aprovadorArea: "Cláudio Ribeiro (Supervisor de Facilities)",
+    supervisor: "Cláudio Ribeiro (Supervisor de Facilities)",
+    gerente: "Silvana Peixoto (Gerente de Manutenção)",
+    vp: "Marcelo Vasconcellos (VP de Operações & Supply)",
   },
   {
     id: "marketing-comercial",
@@ -133,7 +156,9 @@ const AREAS_CORPORATIVAS: AreaCorporativa[] = [
     costCenterPadrao: "CC-106 • Comercial & Marketing",
     spendCategoryPadrao: "Marketing, Eventos & Material Promocional",
     requisitantes: ["Larissa Prado", "Gustavo Costa", "Bianca Soares"],
-    aprovadorArea: "Priscila Teixeira (Gerente Comercial & Trade)",
+    supervisor: "Gustavo Bernardes (Supervisor de Trade)",
+    gerente: "Priscila Teixeira (Gerente Comercial & Trade)",
+    vp: "Juliana Monteiro (VP Comercial & Marketing)",
   },
   {
     id: "rh-admin",
@@ -141,7 +166,9 @@ const AREAS_CORPORATIVAS: AreaCorporativa[] = [
     costCenterPadrao: "CC-107 • RH & Administrativo",
     spendCategoryPadrao: "Administrativo & Consumo Geral",
     requisitantes: ["Fernanda Reis", "Bruno Carvalho", "Paula Azevedo"],
-    aprovadorArea: "Mônica Guedes (Gerente de RH & Admin)",
+    supervisor: "Daniela Moreira (Supervisora de RH)",
+    gerente: "Mônica Guedes (Gerente de RH & Admin)",
+    vp: "Beatriz Andrade (VP de Pessoas & Gestão)",
   },
   {
     id: "financeiro-juridico",
@@ -149,7 +176,9 @@ const AREAS_CORPORATIVAS: AreaCorporativa[] = [
     costCenterPadrao: "CC-108 • Financeiro & Controladoria",
     spendCategoryPadrao: "Serviços Profissionais & Consultoria",
     requisitantes: ["Alan Moreira", "Tatiane Pinto", "Vinícius Macedo"],
-    aprovadorArea: "Henrique Cavalcanti (Controller / Financeiro)",
+    supervisor: "Sérgio Lacerda (Supervisor Contábil)",
+    gerente: "Henrique Cavalcanti (Gerente Financeiro / Controller)",
+    vp: "Carlos Eduardo Fontes (VP Financeiro — CFO)",
   },
 ];
 
@@ -254,6 +283,67 @@ function badgeEscopoCor(escopo: string): string {
   return "bg-slate-100 text-slate-800 border-slate-200";
 }
 
+function construirTrilhaPorValor(
+  orcamento: OrcamentoRegistro,
+  dataAbertura: string
+): EtapaAprovacaoItem[] {
+  const area =
+    AREAS_CORPORATIVAS.find((a) => a.nome === orcamento.areaSolicitante) ||
+    AREAS_CORPORATIVAS[0];
+
+  const etapas: EtapaAprovacaoItem[] = [
+    {
+      ordem: 1,
+      cargo: "Requisitante",
+      responsavel: `${orcamento.requisitanteNome} (${area.nome})`,
+      status: "concluido",
+      dataHora: dataAbertura,
+    },
+    {
+      ordem: 2,
+      cargo: "Supervisor",
+      responsavel: area.supervisor,
+      status: "pendente",
+    },
+    {
+      ordem: 3,
+      cargo: "Gerente",
+      responsavel: area.gerente,
+      status: "aguardando",
+    },
+  ];
+
+  if (orcamento.totalNf > 50000) {
+    etapas.push({
+      ordem: 4,
+      cargo: "VP da Área",
+      responsavel: area.vp,
+      status: "aguardando",
+    });
+  }
+
+  if (orcamento.totalNf > 100000) {
+    etapas.push({
+      ordem: 5,
+      cargo: "CEO & Founder",
+      responsavel: CEO_APROVADOR_FINAL,
+      status: "aguardando",
+    });
+  }
+
+  return etapas;
+}
+
+function descricaoFaixaAlcada(totalNf: number): string {
+  if (totalNf <= 50000) {
+    return "Faixa 1 (Até R$ 50.000): Requisitante → Supervisor → Gerente";
+  }
+  if (totalNf <= 100000) {
+    return "Faixa 2 (R$ 50.000,01 a R$ 100.000): Requisitante → Supervisor → Gerente → VP da Área";
+  }
+  return "Faixa 3 (Acima de R$ 100.000): Requisitante → Supervisor → Gerente → VP da Área → Fabio Lizardo (CEO & Founder)";
+}
+
 function mapLinhaParaOrcamento(row: Record<string, unknown>): OrcamentoRegistro {
   return {
     id: String(row.id),
@@ -293,6 +383,9 @@ function mapLinhaParaOrcamento(row: Record<string, unknown>): OrcamentoRegistro 
       : undefined,
     requisicaoGeradaEm: row.requisicao_gerada_em
       ? String(row.requisicao_gerada_em)
+      : undefined,
+    trilhaAprovacao: Array.isArray(row.trilha_aprovacao)
+      ? (row.trilha_aprovacao as EtapaAprovacaoItem[])
       : undefined,
     numeroPO: row.numero_po ? String(row.numero_po) : undefined,
     aprovadoPor: row.aprovado_por ? String(row.aprovado_por) : undefined,
@@ -342,6 +435,7 @@ function mapOrcamentoParaLinha(o: OrcamentoRegistro) {
     numero_requisicao: o.numeroRequisicao ?? null,
     alcada_aprovacao: o.alcadaAprovacao ?? null,
     requisicao_gerada_em: o.requisicaoGeradaEm ?? null,
+    trilha_aprovacao: o.trilhaAprovacao ?? null,
     numero_po: o.numeroPO ?? null,
     aprovado_por: o.aprovadoPor ?? null,
     po_emitida_em: o.poEmitidaEm ?? null,
@@ -386,7 +480,7 @@ function OperacoesConteudo() {
   const usuarioExibido =
     usuarioParam ||
     (perfil === "adm"
-      ? "fabio.lizardo@atlassupply.com.br"
+      ? "fabioz96@hotmail.com"
       : perfil === "colaborador"
       ? COLABORADOR_RESPONSAVEL.email
       : "mariana.costa@packsul.com.br");
@@ -422,7 +516,7 @@ function OperacoesConteudo() {
     AREAS_CORPORATIVAS[0].spendCategoryPadrao
   );
   const [aprovadorArea, setAprovadorArea] = useState<string>(
-    AREAS_CORPORATIVAS[0].aprovadorArea
+    AREAS_CORPORATIVAS[0].gerente
   );
 
   function handleTrocarArea(novaAreaId: string) {
@@ -432,7 +526,7 @@ function OperacoesConteudo() {
       setRequisitanteNome(encontrada.requisitantes[0]);
       setCostCenter(encontrada.costCenterPadrao);
       setSpendCategory(encontrada.spendCategoryPadrao);
-      setAprovadorArea(encontrada.aprovadorArea);
+      setAprovadorArea(encontrada.gerente);
     }
   }
 
@@ -564,10 +658,9 @@ function OperacoesConteudo() {
 
   function notificar(msg: string) {
     setAvisoSistema(msg);
-    setTimeout(() => setAvisoSistema(null), 4800);
+    setTimeout(() => setAvisoSistema(null), 5500);
   }
 
-  // Carregamento inicial real do Supabase PostgreSQL
   useEffect(() => {
     async function carregarDadosSupabase() {
       if (!supabase) {
@@ -575,17 +668,19 @@ function OperacoesConteudo() {
         return;
       }
 
-      const [{ data: orcsData, error: orcsErr }, { data: msgsData, error: msgsErr }] =
-        await Promise.all([
-          supabase
-            .from("orcamentos_p2p")
-            .select("*")
-            .order("created_at", { ascending: false }),
-          supabase
-            .from("mensagens_p2p")
-            .select("*")
-            .order("created_at", { ascending: false }),
-        ]);
+      const [
+        { data: orcsData, error: orcsErr },
+        { data: msgsData, error: msgsErr },
+      ] = await Promise.all([
+        supabase
+          .from("orcamentos_p2p")
+          .select("*")
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("mensagens_p2p")
+          .select("*")
+          .order("created_at", { ascending: false }),
+      ]);
 
       if (orcsErr) {
         notificar(`Aviso ao carregar orçamentos: ${orcsErr.message}`);
@@ -627,7 +722,7 @@ function OperacoesConteudo() {
   function alternarPerfil(novoPerfil: PerfilOperacao) {
     const emailPorPerfil =
       novoPerfil === "adm"
-        ? "fabio.lizardo@atlassupply.com.br"
+        ? "fabioz96@hotmail.com"
         : novoPerfil === "colaborador"
         ? COLABORADOR_RESPONSAVEL.email
         : "mariana.costa@packsul.com.br";
@@ -802,7 +897,9 @@ function OperacoesConteudo() {
     setComprovanteNome(null);
     setAbaAtiva("esteira");
     notificar(
-      `Orçamento ${novoId} salvo no Supabase (${areaAtual.nome} • ${costCenter}). Abra a REQ na esteira abaixo.`
+      `Orçamento ${novoId} salvo (${descricaoFaixaAlcada(
+        novo.totalNf
+      )}). Abra a REQ na esteira abaixo.`
     );
   }
 
@@ -811,14 +908,10 @@ function OperacoesConteudo() {
     const numReq = `REQ-2026-${seqRequisicao}`;
     setSeqRequisicao((prev) => prev + 1);
 
-    const alcada =
-      orcamento.totalNf > 15000
-        ? `${orcamento.aprovadorArea} + Henrique Cavalcanti (Controller) + Fabio Lizardo (ADM & Owner)`
-        : orcamento.totalNf > 5000
-        ? `${orcamento.aprovadorArea} + Controladoria / Suprimentos`
-        : `${orcamento.aprovadorArea} (Aprovação da Área)`;
-
     const requisicaoGeradaEm = agoraFormatado();
+    const trilha = construirTrilhaPorValor(orcamento, requisicaoGeradaEm);
+    const alcada = descricaoFaixaAlcada(orcamento.totalNf);
+    const primeiroPendente = trilha.find((t) => t.status === "pendente");
 
     if (supabase) {
       const { error } = await supabase
@@ -828,12 +921,13 @@ function OperacoesConteudo() {
           numero_requisicao: numReq,
           alcada_aprovacao: alcada,
           requisicao_gerada_em: requisicaoGeradaEm,
+          trilha_aprovacao: trilha,
           motivo_reprovacao: null,
         })
         .eq("id", orcamento.id);
 
       if (error) {
-        notificar(`Erro ao atualizar REQ no Supabase: ${error.message}`);
+        notificar(`Erro ao abrir REQ no Supabase: ${error.message}`);
         return;
       }
     }
@@ -847,6 +941,7 @@ function OperacoesConteudo() {
               numeroRequisicao: numReq,
               alcadaAprovacao: alcada,
               requisicaoGeradaEm,
+              trilhaAprovacao: trilha,
               motivoReprovacao: undefined,
             }
           : o
@@ -854,29 +949,87 @@ function OperacoesConteudo() {
     );
 
     notificar(
-      `Requisição ${numReq} salva (${orcamento.areaSolicitante}). Alçada: ${alcada}.`
+      `Requisição ${numReq} aberta! Pendente com: ${primeiroPendente?.responsavel}.`
     );
   }
 
-  async function aprovarEEmitirPO(orcamento: OrcamentoRegistro) {
+  async function avancarAprovacaoEtapa(orcamento: OrcamentoRegistro) {
     if (!temVisaoGlobal) return;
+
+    const trilhaAtual =
+      orcamento.trilhaAprovacao && orcamento.trilhaAprovacao.length > 0
+        ? [...orcamento.trilhaAprovacao]
+        : construirTrilhaPorValor(
+            orcamento,
+            orcamento.requisicaoGeradaEm || agoraFormatado()
+          );
+
+    const idxPendente = trilhaAtual.findIndex((t) => t.status === "pendente");
+    const agora = agoraFormatado();
+
+    if (idxPendente !== -1) {
+      const etapaAprovada = trilhaAtual[idxPendente];
+      trilhaAtual[idxPendente] = {
+        ...etapaAprovada,
+        status: "concluido",
+        dataHora: agora,
+      };
+
+      const proximoIdx = idxPendente + 1;
+      if (proximoIdx < trilhaAtual.length) {
+        trilhaAtual[proximoIdx] = {
+          ...trilhaAtual[proximoIdx],
+          status: "pendente",
+        };
+
+        if (supabase) {
+          const { error } = await supabase
+            .from("orcamentos_p2p")
+            .update({
+              trilha_aprovacao: trilhaAtual,
+            })
+            .eq("id", orcamento.id);
+
+          if (error) {
+            notificar(`Erro ao registrar aprovação: ${error.message}`);
+            return;
+          }
+        }
+
+        setOrcamentos((prev) =>
+          prev.map((o) =>
+            o.id === orcamento.id
+              ? {
+                  ...o,
+                  trilhaAprovacao: trilhaAtual,
+                }
+              : o
+          )
+        );
+
+        notificar(
+          `✓ Aprovado por ${etapaAprovada.responsavel}. Agora pendente com: ${trilhaAtual[proximoIdx].responsavel}.`
+        );
+        return;
+      }
+    }
+
+    // Último aprovador da trilha concluiu -> Emitir PO
     const numPO = `PO-2026-${seqPO}`;
     setSeqPO((prev) => prev + 1);
 
-    const aprovadorAssinatura =
-      perfil === "adm"
-        ? `Fabio Lizardo — CEO & Founder (${usuarioExibido})`
-        : `${orcamento.aprovadorArea} / Mesa de Compras`;
-    const poEmitidaEm = agoraFormatado();
+    const ultimoAprovador =
+      trilhaAtual[trilhaAtual.length - 1]?.responsavel || CEO_APROVADOR_FINAL;
 
     if (supabase) {
       const { error } = await supabase
         .from("orcamentos_p2p")
         .update({
           etapa_fluxo: "PO Emitida (Aprovado)",
+          trilha_aprovacao: trilhaAtual,
           numero_po: numPO,
-          aprovado_por: aprovadorAssinatura,
-          po_emitida_em: poEmitidaEm,
+          aprovado_por: ultimoAprovador,
+          po_emitida_em: agora,
         })
         .eq("id", orcamento.id);
 
@@ -892,22 +1045,34 @@ function OperacoesConteudo() {
           ? {
               ...o,
               etapaFluxo: "PO Emitida (Aprovado)",
+              trilhaAprovacao: trilhaAtual,
               numeroPO: numPO,
-              aprovadoPor: aprovadorAssinatura,
-              poEmitidaEm,
+              aprovadoPor: ultimoAprovador,
+              poEmitidaEm: agora,
             }
           : o
       )
     );
 
     notificar(
-      `Requisição ${orcamento.numeroRequisicao} aprovada. PO ${numPO} gravada no banco para NF-e.`
+      `✓ Alçada concluída por ${ultimoAprovador}! Ordem de Compra ${numPO} emitida.`
     );
   }
 
   async function reprovarRequisicao(orcamento: OrcamentoRegistro) {
     if (!temVisaoGlobal) return;
-    const motivo = `Devolvido por ${orcamento.aprovadorArea} para revisão de escopo/orçamento.`;
+    const pendente = orcamento.trilhaAprovacao?.find(
+      (t) => t.status === "pendente"
+    );
+    const responsavelDevolucao =
+      pendente?.responsavel || orcamento.aprovadorArea;
+    const motivo = `Devolvido por ${responsavelDevolucao} em ${agoraFormatado()} para revisão.`;
+
+    const trilhaAtualizada = orcamento.trilhaAprovacao?.map((t) =>
+      t.status === "pendente"
+        ? { ...t, status: "reprovado" as const, dataHora: agoraFormatado() }
+        : t
+    );
 
     if (supabase) {
       const { error } = await supabase
@@ -915,6 +1080,7 @@ function OperacoesConteudo() {
         .update({
           etapa_fluxo: "Reprovado",
           motivo_reprovacao: motivo,
+          trilha_aprovacao: trilhaAtualizada ?? null,
         })
         .eq("id", orcamento.id);
 
@@ -931,12 +1097,13 @@ function OperacoesConteudo() {
               ...o,
               etapaFluxo: "Reprovado",
               motivoReprovacao: motivo,
+              trilhaAprovacao: trilhaAtualizada,
             }
           : o
       )
     );
     notificar(
-      `Requisição ${orcamento.numeroRequisicao} devolvida na etapa de aprovação.`
+      `Requisição ${orcamento.numeroRequisicao} devolvida por ${responsavelDevolucao}.`
     );
   }
 
@@ -1100,7 +1267,6 @@ function OperacoesConteudo() {
 
   return (
     <div className="relative min-h-screen text-slate-900 flex flex-col">
-      {/* Plano de fundo */}
       <div className="fixed inset-0 -z-10 pointer-events-none">
         <img
           src={tema.imagemFundo}
@@ -1244,7 +1410,7 @@ function OperacoesConteudo() {
           </div>
         )}
 
-        {/* Resumo Executivo Compacto (KPIs em 1 linha) */}
+        {/* Resumo Executivo Compacto */}
         <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="bg-white rounded-xl border border-slate-200/90 px-4 py-3 shadow-2xs">
             <p className="text-[11px] font-semibold uppercase text-slate-400">
@@ -1694,6 +1860,28 @@ function OperacoesConteudo() {
                 </div>
               </div>
 
+              {/* Preview automático da Matriz de Alçada conforme o valor */}
+              <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-3.5 text-xs space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold text-amber-950">
+                    Alçada Automática para este Valor:
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-amber-200/80 text-amber-950 font-semibold text-[11px]">
+                    {calculos.totalNf <= 50000
+                      ? "Até R$ 50 mil (3 etapas)"
+                      : calculos.totalNf <= 100000
+                      ? "Até R$ 100 mil (4 etapas)"
+                      : "Acima de R$ 100 mil (5 etapas — CEO)"}
+                  </span>
+                </div>
+                <p className="text-amber-900 leading-relaxed">
+                  <strong>Fluxo:</strong> {requisitanteNome} (Requisitante) →{" "}
+                  {areaAtual.supervisor} → {areaAtual.gerente}
+                  {calculos.totalNf > 50000 && ` → ${areaAtual.vp}`}
+                  {calculos.totalNf > 100000 && ` → ${CEO_APROVADOR_FINAL}`}
+                </p>
+              </div>
+
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   Item / Serviço do Catálogo Homologado
@@ -1716,8 +1904,7 @@ function OperacoesConteudo() {
                     {itemSelecionado.pedidoMinimo.toLocaleString("pt-BR")}{" "}
                     {itemSelecionado.unidade}
                   </strong>{" "}
-                  • Lead time: <strong>{itemSelecionado.prazoEntrega}</strong>{" "}
-                  • Aprovador da área: <strong>{aprovadorArea}</strong>
+                  • Lead time: <strong>{itemSelecionado.prazoEntrega}</strong>
                 </p>
               </div>
 
@@ -2046,7 +2233,7 @@ function OperacoesConteudo() {
                 <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 text-xs text-emerald-950 space-y-1">
                   <p className="font-bold">Instrução para emissão de NF-e</p>
                   <p className="leading-relaxed">
-                    Após aprovação interna, o código{" "}
+                    Após aprovação de toda a alçada interna, o código{" "}
                     <strong>PO-2026-XXXX</strong> ficará disponível no card ao
                     lado. Informe esse número no campo de pedido/observações da
                     NF-e.
@@ -2066,8 +2253,8 @@ function OperacoesConteudo() {
                     Esteira Procure-to-Pay — Orçamentos, Requisições (REQ) e POs
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Acompanhe o fluxo de aprovação por alçada até a emissão da
-                    Purchase Order (PO).
+                    Aprovação sequencial por alçada de valor com rastreamento de
+                    responsáveis em tempo real.
                   </p>
                 </div>
 
@@ -2150,191 +2337,274 @@ function OperacoesConteudo() {
                   )}
                 </div>
               ) : (
-                <div className="space-y-3">
-                  {orcamentosVisiveis.map((orc) => (
-                    <div
-                      key={orc.id}
-                      className="rounded-xl border border-slate-200 p-4 space-y-3 bg-white"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-xs font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded">
-                              {orc.id}
-                            </span>
-                            {orc.numeroRequisicao && (
-                              <span className="text-xs font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded">
-                                {orc.numeroRequisicao}
+                <div className="space-y-4">
+                  {orcamentosVisiveis.map((orc) => {
+                    const trilha =
+                      orc.trilhaAprovacao && orc.trilhaAprovacao.length > 0
+                        ? orc.trilhaAprovacao
+                        : construirTrilhaPorValor(
+                            orc,
+                            orc.requisicaoGeradaEm || orc.criadoEm
+                          );
+                    const aprovadorPendenteAtual = trilha.find(
+                      (t) => t.status === "pendente"
+                    );
+                    const isUltimaEtapaAprovacao =
+                      aprovadorPendenteAtual &&
+                      aprovadorPendenteAtual.ordem === trilha.length;
+
+                    return (
+                      <div
+                        key={orc.id}
+                        className="rounded-xl border border-slate-200 p-4 space-y-3.5 bg-white shadow-2xs"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-xs font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded">
+                                {orc.id}
                               </span>
-                            )}
-                            {orc.numeroPO && (
-                              <span className="text-xs font-bold text-emerald-950 bg-emerald-200 px-2 py-0.5 rounded">
-                                {orc.numeroPO}
+                              {orc.numeroRequisicao && (
+                                <span className="text-xs font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded">
+                                  {orc.numeroRequisicao}
+                                </span>
+                              )}
+                              {orc.numeroPO && (
+                                <span className="text-xs font-bold text-emerald-950 bg-emerald-200 px-2 py-0.5 rounded">
+                                  {orc.numeroPO}
+                                </span>
+                              )}
+                              <span
+                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                  orc.etapaFluxo === "PO Emitida (Aprovado)"
+                                    ? "bg-emerald-600 text-white"
+                                    : orc.etapaFluxo === "Em Aprovacao (REQ)"
+                                    ? "bg-amber-500 text-slate-950"
+                                    : orc.etapaFluxo === "Orcamento Criado"
+                                    ? "bg-blue-100 text-blue-800"
+                                    : "bg-rose-100 text-rose-800"
+                                }`}
+                              >
+                                {orc.etapaFluxo}
                               </span>
-                            )}
-                            <span
-                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                                orc.etapaFluxo === "PO Emitida (Aprovado)"
-                                  ? "bg-emerald-600 text-white"
-                                  : orc.etapaFluxo === "Em Aprovacao (REQ)"
-                                  ? "bg-amber-500 text-slate-950"
-                                  : orc.etapaFluxo === "Orcamento Criado"
-                                  ? "bg-blue-100 text-blue-800"
-                                  : "bg-rose-100 text-rose-800"
-                              }`}
-                            >
-                              {orc.etapaFluxo}
-                            </span>
+                            </div>
+
+                            <p className="text-sm font-bold text-slate-900">
+                              {orc.fornecedorNome} — {orc.itemNome}
+                            </p>
+                            <p className="text-xs text-slate-600">
+                              Qtd: <strong>{orc.quantidade}</strong> •{" "}
+                              {orc.modalidade} • {orc.prazoPagamento} •{" "}
+                              {orc.costCenter} ({orc.spendCategory})
+                            </p>
                           </div>
 
-                          <p className="text-sm font-bold text-slate-900">
-                            {orc.fornecedorNome} — {orc.itemNome}
-                          </p>
-                          <p className="text-xs text-slate-600">
-                            Qtd: <strong>{orc.quantidade}</strong> •{" "}
-                            {orc.modalidade} • {orc.prazoPagamento} •{" "}
-                            {orc.costCenter} ({orc.spendCategory})
-                          </p>
+                          <div className="text-right">
+                            <p className="text-base font-bold text-emerald-700">
+                              {formatarMoeda(orc.totalNf)}
+                            </p>
+                            <p className="text-[11px] text-slate-500">
+                              TCO líquido: {formatarMoeda(orc.custoLiquido)}
+                            </p>
+                          </div>
                         </div>
 
-                        <div className="text-right">
-                          <p className="text-base font-bold text-emerald-700">
-                            {formatarMoeda(orc.totalNf)}
-                          </p>
-                          <p className="text-[11px] text-slate-500">
-                            TCO líquido: {formatarMoeda(orc.custoLiquido)}
-                          </p>
-                        </div>
-                      </div>
+                        {/* Destaque de Pendência Atual */}
+                        {orc.etapaFluxo === "Em Aprovacao (REQ)" &&
+                          aprovadorPendenteAtual && (
+                            <div className="bg-amber-50 border border-amber-300 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 text-xs text-amber-950">
+                                <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
+                                <span>
+                                  <strong>Pendente de aprovação com:</strong>{" "}
+                                  {aprovadorPendenteAtual.responsavel} (Etapa{" "}
+                                  {aprovadorPendenteAtual.ordem} de{" "}
+                                  {trilha.length})
+                                </span>
+                              </div>
+                              <span className="text-[11px] font-semibold text-amber-900 bg-amber-200/70 px-2 py-0.5 rounded">
+                                {aprovadorPendenteAtual.cargo}
+                              </span>
+                            </div>
+                          )}
 
-                      <div className="grid grid-cols-3 gap-2 text-[11px]">
-                        <div className="rounded-lg px-3 py-1.5 bg-slate-900 text-white font-semibold">
-                          ✓ 1. Orçamento ({orc.id})
-                        </div>
-                        <div
-                          className={`rounded-lg px-3 py-1.5 font-semibold ${
-                            orc.numeroRequisicao
-                              ? "bg-amber-100 text-amber-950"
-                              : "bg-slate-100 text-slate-400"
-                          }`}
-                        >
-                          {orc.numeroRequisicao
-                            ? `2. Requisição (${orc.numeroRequisicao})`
-                            : "2. Aguardando REQ"}
-                        </div>
-                        <div
-                          className={`rounded-lg px-3 py-1.5 font-semibold ${
-                            orc.numeroPO
-                              ? "bg-emerald-600 text-white"
-                              : "bg-slate-100 text-slate-400"
-                          }`}
-                        >
-                          {orc.numeroPO
-                            ? `✓ 3. PO Emitida (${orc.numeroPO})`
-                            : "3. Aguardando PO"}
-                        </div>
-                      </div>
-
-                      {orc.alcadaAprovacao && (
-                        <p className="text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-                          <strong>Alçada:</strong> {orc.alcadaAprovacao}
-                        </p>
-                      )}
-
-                      {orc.contestacaoFornecedor && (
-                        <div className="bg-amber-50 border border-amber-300 rounded-lg px-3 py-2 text-xs text-amber-950">
-                          <strong>Contestação do Fornecedor:</strong>{" "}
-                          {orc.contestacaoFornecedor.motivo} —{" "}
-                          {orc.contestacaoFornecedor.detalhes}
-                        </div>
-                      )}
-
-                      {temVisaoGlobal ? (
-                        <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-2">
-                            {(orc.etapaFluxo === "Orcamento Criado" ||
-                              orc.etapaFluxo === "Reprovado") && (
-                              <button
-                                type="button"
-                                onClick={() => gerarRequisicao(orc)}
-                                className="px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold cursor-pointer"
-                              >
-                                Abrir REQ para Aprovação →
-                              </button>
+                        {/* Trilha Detalhada de Aprovadores & Responsáveis */}
+                        <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                              Trilha de Alçada &amp; Responsáveis (
+                              {orc.totalNf <= 50000
+                                ? "Até R$ 50 mil"
+                                : orc.totalNf <= 100000
+                                ? "Até R$ 100 mil"
+                                : "Acima de R$ 100 mil"}
+                              )
+                            </p>
+                            {orc.numeroPO && (
+                              <span className="text-[11px] font-bold text-emerald-700">
+                                ✓ PO Emitida em {orc.poEmitidaEm}
+                              </span>
                             )}
+                          </div>
 
-                            {orc.etapaFluxo === "Em Aprovacao (REQ)" && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => aprovarEEmitirPO(orc)}
-                                  className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer"
-                                >
-                                  ✓ Aprovar &amp; Emitir PO
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => reprovarRequisicao(orc)}
-                                  className="px-3 py-1.5 rounded-lg border border-rose-300 hover:bg-rose-50 text-rose-700 text-xs font-semibold cursor-pointer"
-                                >
-                                  Devolver
-                                </button>
-                              </>
-                            )}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                            {trilha.map((etapa) => {
+                              const statusVisual =
+                                orc.etapaFluxo === "Orcamento Criado" &&
+                                etapa.ordem > 1
+                                  ? "aguardando"
+                                  : etapa.status;
 
-                            {orc.etapaFluxo === "PO Emitida (Aprovado)" &&
-                              orc.numeroPO && (
+                              return (
+                                <div
+                                  key={etapa.ordem}
+                                  className={`rounded-lg border px-3 py-2 text-xs space-y-0.5 ${
+                                    statusVisual === "concluido"
+                                      ? "bg-emerald-50/80 border-emerald-300 text-emerald-950"
+                                      : statusVisual === "pendente"
+                                      ? "bg-amber-50 border-amber-400 text-amber-950 ring-1 ring-amber-400/50"
+                                      : statusVisual === "reprovado"
+                                      ? "bg-rose-50 border-rose-300 text-rose-950"
+                                      : "bg-white border-slate-200 text-slate-500"
+                                  }`}
+                                >
+                                  <div className="flex items-center justify-between font-bold text-[11px]">
+                                    <span>
+                                      {etapa.ordem}. {etapa.cargo}
+                                    </span>
+                                    <span>
+                                      {statusVisual === "concluido"
+                                        ? "✓ Aprovado"
+                                        : statusVisual === "pendente"
+                                        ? "⏳ Pendente"
+                                        : statusVisual === "reprovado"
+                                        ? "✕ Devolvido"
+                                        : "Aguardando"}
+                                    </span>
+                                  </div>
+                                  <p className="font-medium leading-snug">
+                                    {etapa.responsavel}
+                                  </p>
+                                  {etapa.dataHora && (
+                                    <p className="text-[10px] opacity-75">
+                                      Registrado em: {etapa.dataHora}
+                                    </p>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {orc.motivoReprovacao && (
+                          <div className="bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 text-xs text-rose-900">
+                            <strong>Motivo da devolução:</strong>{" "}
+                            {orc.motivoReprovacao}
+                          </div>
+                        )}
+
+                        {orc.contestacaoFornecedor && (
+                          <div className="bg-amber-50 border border-amber-300 rounded-lg px-3 py-2 text-xs text-amber-950">
+                            <strong>Contestação do Fornecedor:</strong>{" "}
+                            {orc.contestacaoFornecedor.motivo} —{" "}
+                            {orc.contestacaoFornecedor.detalhes}
+                          </div>
+                        )}
+
+                        {temVisaoGlobal ? (
+                          <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                              {(orc.etapaFluxo === "Orcamento Criado" ||
+                                orc.etapaFluxo === "Reprovado") && (
                                 <button
                                   type="button"
-                                  onClick={() =>
-                                    copiarTexto(orc.numeroPO!, "Número da PO")
-                                  }
-                                  className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
+                                  onClick={() => gerarRequisicao(orc)}
+                                  className="px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold cursor-pointer"
                                 >
-                                  Copiar {orc.numeroPO}
+                                  Abrir REQ &amp; Iniciar Alçada →
                                 </button>
                               )}
-                          </div>
 
-                          <button
-                            type="button"
-                            onClick={() => cancelarOuReabrir(orc)}
-                            className="text-xs text-slate-500 hover:text-slate-900 underline cursor-pointer"
-                          >
-                            {orc.etapaFluxo === "Cancelado"
-                              ? "Reabrir"
-                              : "Cancelar"}
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-                          {orc.numeroPO && (
+                              {orc.etapaFluxo === "Em Aprovacao (REQ)" &&
+                                aprovadorPendenteAtual && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => avancarAprovacaoEtapa(orc)}
+                                      className={`px-3.5 py-1.5 rounded-lg text-white text-xs font-bold cursor-pointer ${
+                                        isUltimaEtapaAprovacao
+                                          ? "bg-emerald-600 hover:bg-emerald-500"
+                                          : "bg-blue-700 hover:bg-blue-600"
+                                      }`}
+                                    >
+                                      {isUltimaEtapaAprovacao
+                                        ? `✓ Aprovar (${aprovadorPendenteAtual.cargo}) & Emitir PO`
+                                        : `✓ Aprovar etapa: ${aprovadorPendenteAtual.cargo} →`}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => reprovarRequisicao(orc)}
+                                      className="px-3 py-1.5 rounded-lg border border-rose-300 hover:bg-rose-50 text-rose-700 text-xs font-semibold cursor-pointer"
+                                    >
+                                      Devolver
+                                    </button>
+                                  </>
+                                )}
+
+                              {orc.etapaFluxo === "PO Emitida (Aprovado)" &&
+                                orc.numeroPO && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      copiarTexto(orc.numeroPO!, "Número da PO")
+                                    }
+                                    className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
+                                  >
+                                    Copiar {orc.numeroPO}
+                                  </button>
+                                )}
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => cancelarOuReabrir(orc)}
+                              className="text-xs text-slate-500 hover:text-slate-900 underline cursor-pointer"
+                            >
+                              {orc.etapaFluxo === "Cancelado"
+                                ? "Reabrir"
+                                : "Cancelar"}
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                            {orc.numeroPO && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  copiarTexto(
+                                    orc.numeroPO!,
+                                    "Número da PO para NF-e"
+                                  )
+                                }
+                                className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer"
+                              >
+                                Copiar PO p/ NF-e ({orc.numeroPO})
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() =>
-                                copiarTexto(
-                                  orc.numeroPO!,
-                                  "Número da PO para NF-e"
-                                )
+                                abrirModalFornecedor("Contestação", orc)
                               }
-                              className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer"
+                              className="px-3.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-semibold cursor-pointer"
                             >
-                              Copiar PO p/ NF-e ({orc.numeroPO})
+                              Contestar condição
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              abrirModalFornecedor("Contestação", orc)
-                            }
-                            className="px-3.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-semibold cursor-pointer"
-                          >
-                            Contestar condição
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </section>
