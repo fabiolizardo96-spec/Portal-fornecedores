@@ -11,6 +11,7 @@ import { createClient } from "../../lib/supabase/client";
 
 type PerfilOperacao = "adm" | "colaborador" | "fornecedor";
 type AbaWorkspace = "fornecedores" | "cotacao" | "esteira";
+type TipoDocumentoPDF = "cotacao" | "po" | "nfe";
 
 type EtapaFluxoCompra =
   | "Orcamento Criado"
@@ -271,6 +272,11 @@ function nomeCurtoResponsavel(responsavel: string): string {
   return responsavel.split("(")[0].trim();
 }
 
+function gerarChaveAcessoSimulada(orcId: string): string {
+  const num = orcId.replace(/\D/g, "").padStart(6, "0");
+  return `3526 1248 9012 3400 0188 5500 1000 ${num} 1948 2710`;
+}
+
 function badgeEscopoCor(escopo: string): string {
   if (escopo.includes("Importação") && escopo.includes("Exportação")) {
     return "bg-purple-50 text-purple-900 border-purple-200";
@@ -522,6 +528,12 @@ function OperacoesConteudo() {
     Record<string, boolean>
   >({});
   const [carregandoBanco, setCarregandoBanco] = useState<boolean>(true);
+
+  // Estado do Modal de Emissão de Documentos PDF
+  const [documentoModal, setDocumentoModal] = useState<{
+    orcamento: OrcamentoRegistro;
+    tipo: TipoDocumentoPDF;
+  } | null>(null);
 
   const [fornecedores, setFornecedores] = useState<Fornecedor[]>(
     FORNECEDORES_20_CIDADES
@@ -803,6 +815,22 @@ function OperacoesConteudo() {
     notificar(`${label} copiado para a área de transferência.`);
   }
 
+  function abrirDocumentoPDF(
+    orc: OrcamentoRegistro,
+    tipoPreferido?: TipoDocumentoPDF
+  ) {
+    const tipoInicial: TipoDocumentoPDF =
+      tipoPreferido ||
+      (orc.etapaFluxo === "PO Emitida (Aprovado)" ? "po" : "cotacao");
+    setDocumentoModal({ orcamento: orc, tipo: tipoInicial });
+  }
+
+  function imprimirDocumentoAtual() {
+    if (typeof window !== "undefined") {
+      window.print();
+    }
+  }
+
   function abrirModalFornecedor(
     modo: "Contestação" | "Ajuda" | "Mensagem",
     orc?: OrcamentoRegistro
@@ -927,7 +955,7 @@ function OperacoesConteudo() {
     notificar(
       `${novoId} registrado (${descricaoFaixaAlcada(
         novo.totalNf
-      )}). Pronto para emissão de PR.`
+      )}). Pronto para emissão de PR ou PDF.`
     );
   }
 
@@ -1321,8 +1349,45 @@ function OperacoesConteudo() {
     };
   }, [calculos.totalNf, areaAtual]);
 
+  // Fornecedor associado ao documento aberto no modal PDF
+  const fornecedorDocumentoModal = useMemo(() => {
+    if (!documentoModal) return fornecedorAtual;
+    return (
+      fornecedores.find((f) => f.id === documentoModal.orcamento.fornecedorId) ||
+      fornecedorAtual
+    );
+  }, [documentoModal, fornecedores, fornecedorAtual]);
+
   return (
     <div className="relative min-h-screen text-slate-900 flex flex-col">
+      {/* Estilo dedicado para impressão limpa apenas do documento PDF */}
+      <style jsx global>{`
+        @media print {
+          body * {
+            visibility: hidden !important;
+          }
+          #area-impressao-pdf,
+          #area-impressao-pdf * {
+            visibility: visible !important;
+          }
+          #area-impressao-pdf {
+            position: fixed !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 100% !important;
+            background: #ffffff !important;
+            color: #0f172a !important;
+            padding: 20px !important;
+            margin: 0 !important;
+            box-shadow: none !important;
+            border: none !important;
+          }
+          .no-print {
+            display: none !important;
+          }
+        }
+      `}</style>
+
       <div className="fixed inset-0 -z-10 pointer-events-none">
         <img
           src={tema.imagemFundo}
@@ -1840,7 +1905,6 @@ function OperacoesConteudo() {
                 </span>
               </div>
 
-              {/* Bloco 1: Governança de Cost Center & Requester */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
@@ -1911,7 +1975,6 @@ function OperacoesConteudo() {
                 </div>
               </div>
 
-              {/* Bloco 2: Catálogo & Condições Comerciais */}
               <div className="pt-4 border-t border-slate-100 space-y-3.5">
                 <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
@@ -2000,7 +2063,6 @@ function OperacoesConteudo() {
                 </div>
               </div>
 
-              {/* Bloco 3: Anexo & NF-e Notes */}
               <div className="pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="space-y-2">
                   <span className="block text-[11px] font-semibold uppercase text-slate-600">
@@ -2095,7 +2157,6 @@ function OperacoesConteudo() {
                   </div>
                 </div>
 
-                {/* Resumo discreto da alçada aplicável */}
                 <div className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-[11px] space-y-0.5">
                   <div className="flex items-center justify-between text-amber-300 font-semibold">
                     <span>{resumoAlcadaCotacao.tier}</span>
@@ -2276,12 +2337,12 @@ function OperacoesConteudo() {
 
                 <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 text-xs text-slate-700 space-y-1">
                   <p className="font-bold text-slate-900">
-                    E-Invoicing (NF-e) Rule
+                    Documentação &amp; Emissão NF-e
                   </p>
                   <p className="leading-relaxed">
-                    Once all approval tiers complete, the{" "}
-                    <strong>PO-2026-XXXX</strong> number is issued. Include this
-                    PO reference on your NF-e before dispatch.
+                    Clique em <strong>PDF / Espelho NF-e</strong> no pedido ao
+                    lado para baixar a Ordem de Compra formal e conferir a base
+                    tributária antes de emitir sua NF-e.
                   </p>
                 </div>
               </aside>
@@ -2299,7 +2360,7 @@ function OperacoesConteudo() {
                   </h2>
                   <p className="text-xs text-slate-500">
                     Tiered sign-off by spend threshold with live approver
-                    ownership tracking.
+                    ownership and PDF document generation.
                   </p>
                 </div>
 
@@ -2472,7 +2533,7 @@ function OperacoesConteudo() {
                           </div>
                         </div>
 
-                        {/* Faixa limpa de responsável pendente (apenas quando em aprovação) */}
+                        {/* Faixa limpa de responsável pendente */}
                         {pendenteAtual && (
                           <div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
                             <span>
@@ -2632,6 +2693,15 @@ function OperacoesConteudo() {
                                     Copy {orc.numeroPO}
                                   </button>
                                 )}
+
+                              {/* Botão de Emissão de Documentos PDF (RFQ / PO / NF-e) */}
+                              <button
+                                type="button"
+                                onClick={() => abrirDocumentoPDF(orc)}
+                                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold cursor-pointer"
+                              >
+                                Emitir PDF (Orçamento / PO / NF-e)
+                              </button>
                             </div>
 
                             <button
@@ -2660,6 +2730,18 @@ function OperacoesConteudo() {
                                 Copy PO for NF-e ({orc.numeroPO})
                               </button>
                             )}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                abrirDocumentoPDF(
+                                  orc,
+                                  orc.numeroPO ? "po" : "cotacao"
+                                )
+                              }
+                              className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
+                            >
+                              PDF Orçamento / PO / Espelho NF-e
+                            </button>
                             <button
                               type="button"
                               onClick={() =>
@@ -2831,6 +2913,373 @@ function OperacoesConteudo() {
           </section>
         )}
       </main>
+
+      {/* ==================== MODAL DE EMISSÃO DE DOCUMENTOS (PDF / IMPRESSÃO) ==================== */}
+      {documentoModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+          <div className="bg-white rounded-2xl border border-slate-300 max-w-4xl w-full shadow-2xl overflow-hidden my-auto">
+            {/* Barra de controles do visualizador (oculta na impressão PDF) */}
+            <div className="no-print bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDocumentoModal({
+                      ...documentoModal,
+                      tipo: "cotacao",
+                    })
+                  }
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                    documentoModal.tipo === "cotacao"
+                      ? "bg-amber-400 text-slate-950"
+                      : "bg-white/10 text-slate-200 hover:bg-white/20"
+                  }`}
+                >
+                  1. RFQ / Orçamento ({documentoModal.orcamento.id})
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDocumentoModal({
+                      ...documentoModal,
+                      tipo: "po",
+                    })
+                  }
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                    documentoModal.tipo === "po"
+                      ? "bg-emerald-500 text-slate-950"
+                      : "bg-white/10 text-slate-200 hover:bg-white/20"
+                  }`}
+                >
+                  2. Purchase Order (
+                  {documentoModal.orcamento.numeroPO || "Prévia PO"})
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDocumentoModal({
+                      ...documentoModal,
+                      tipo: "nfe",
+                    })
+                  }
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                    documentoModal.tipo === "nfe"
+                      ? "bg-sky-400 text-slate-950"
+                      : "bg-white/10 text-slate-200 hover:bg-white/20"
+                  }`}
+                >
+                  3. Espelho NF-e / DANFE
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={imprimirDocumentoAtual}
+                  className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer"
+                >
+                  Imprimir / Salvar PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDocumentoModal(null)}
+                  className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold cursor-pointer"
+                >
+                  Fechar
+                </button>
+              </div>
+            </div>
+
+            {/* Folha A4 Corporativa (Área capturada na impressão / Salvar PDF) */}
+            <div
+              id="area-impressao-pdf"
+              className="p-6 sm:p-8 bg-white text-slate-900 space-y-6 max-h-[82vh] overflow-y-auto"
+            >
+              {/* Cabeçalho Institucional do Documento */}
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-slate-900 pb-4">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-widest text-amber-700">
+                    ATLAS SUPPLY &amp; COMÉRCIO S.A. • STRATEGIC SOURCING &amp; P2P
+                  </p>
+                  <h2 className="text-xl font-extrabold text-slate-900 mt-1">
+                    {documentoModal.tipo === "cotacao"
+                      ? `PROPOSTA COMERCIAL & ORÇAMENTO (${documentoModal.orcamento.id})`
+                      : documentoModal.tipo === "po"
+                      ? `ORDEM DE COMPRA / PURCHASE ORDER (${
+                          documentoModal.orcamento.numeroPO ||
+                          "AGUARDANDO APROVAÇÃO"
+                        })`
+                      : `ESPELHO DE FATURAMENTO & CONFERÊNCIA NF-E`}
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    CNPJ Comprador: 42.819.510/0001-90 • São Paulo/SP • Emissão:{" "}
+                    {agoraFormatado()}
+                  </p>
+                </div>
+
+                <div className="text-right space-y-1">
+                  <span
+                    className={`inline-block text-xs font-bold px-3 py-1 rounded ${
+                      documentoModal.orcamento.etapaFluxo ===
+                      "PO Emitida (Aprovado)"
+                        ? "bg-emerald-100 text-emerald-900 border border-emerald-300"
+                        : "bg-amber-100 text-amber-900 border border-amber-300"
+                    }`}
+                  >
+                    {documentoModal.orcamento.etapaFluxo ===
+                    "PO Emitida (Aprovado)"
+                      ? "DOCUMENTO HOMOLOGADO • PO EMITIDA"
+                      : `STATUS: ${documentoModal.orcamento.etapaFluxo.toUpperCase()}`}
+                  </span>
+                  {documentoModal.orcamento.numeroRequisicao && (
+                    <p className="text-xs text-slate-600 font-semibold">
+                      Ref. PR: {documentoModal.orcamento.numeroRequisicao}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Bloco específico de Espelho NF-e (Chave de acesso e Natureza) */}
+              {documentoModal.tipo === "nfe" && (
+                <div className="border border-slate-400 rounded-lg p-3 bg-slate-50 space-y-2 text-xs">
+                  <div className="flex flex-wrap justify-between gap-2 border-b border-slate-300 pb-2">
+                    <div>
+                      <span className="text-[10px] font-bold uppercase text-slate-500 block">
+                        Natureza da Operação
+                      </span>
+                      <strong>
+                        5.102 / 6.102 — Venda de Mercadoria / Fornecimento
+                        Homologado
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold uppercase text-slate-500 block">
+                        Série / Modelo NF-e
+                      </span>
+                      <strong>Modelo 55 • Série 001 • Pré-Validação Fiscal</strong>
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold uppercase text-slate-500 block">
+                      Chave de Acesso Referencial (Pré-Emissão)
+                    </span>
+                    <code className="font-mono text-xs font-bold tracking-wider text-slate-900">
+                      {gerarChaveAcessoSimulada(documentoModal.orcamento.id)}
+                    </code>
+                  </div>
+                </div>
+              )}
+
+              {/* Dados do Fornecedor e Dados Internos de Alocação */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                <div className="border border-slate-300 rounded-lg p-3.5 space-y-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Fornecedor / Emissor Fiscal
+                  </p>
+                  <p className="text-sm font-bold text-slate-900">
+                    {fornecedorDocumentoModal.razaoSocial}
+                  </p>
+                  <p className="text-slate-700">
+                    Nome Fantasia: {fornecedorDocumentoModal.nome}
+                  </p>
+                  <p className="text-slate-700">
+                    CNPJ: <strong>{fornecedorDocumentoModal.cnpj}</strong> •{" "}
+                    {fornecedorDocumentoModal.cidade}/
+                    {fornecedorDocumentoModal.uf}
+                  </p>
+                  <p className="text-slate-700">
+                    Regime Tributário:{" "}
+                    <strong>{fornecedorDocumentoModal.regimeTributario}</strong>
+                  </p>
+                  <p className="text-slate-700">
+                    Contato: {fornecedorDocumentoModal.contatoNome} (
+                    {fornecedorDocumentoModal.contatoEmail})
+                  </p>
+                </div>
+
+                <div className="border border-slate-300 rounded-lg p-3.5 space-y-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Alocação Orçamentária &amp; Condições
+                  </p>
+                  <p className="text-slate-700">
+                    Área Requisitante:{" "}
+                    <strong>{documentoModal.orcamento.areaSolicitante}</strong>
+                  </p>
+                  <p className="text-slate-700">
+                    Solicitante:{" "}
+                    <strong>{documentoModal.orcamento.requisitanteNome}</strong>
+                  </p>
+                  <p className="text-slate-700">
+                    Cost Center:{" "}
+                    <strong>{documentoModal.orcamento.costCenter}</strong>
+                  </p>
+                  <p className="text-slate-700">
+                    Spend Category:{" "}
+                    <strong>{documentoModal.orcamento.spendCategory}</strong>
+                  </p>
+                  <p className="text-slate-700">
+                    Modalidade / Pagamento:{" "}
+                    <strong>
+                      {documentoModal.orcamento.modalidade} •{" "}
+                      {documentoModal.orcamento.prazoPagamento}
+                    </strong>
+                  </p>
+                </div>
+              </div>
+
+              {/* Tabela de Itens e Composição Tributária */}
+              <div className="border border-slate-300 rounded-lg overflow-hidden">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-900 text-white uppercase text-[10px]">
+                    <tr>
+                      <th className="py-2.5 px-3">Descrição do Item / Serviço</th>
+                      <th className="py-2.5 px-3">NCM</th>
+                      <th className="py-2.5 px-3 text-right">Qtd</th>
+                      <th className="py-2.5 px-3 text-right">Desc.</th>
+                      <th className="py-2.5 px-3 text-right">Subtotal</th>
+                      <th className="py-2.5 px-3 text-right">Tributos</th>
+                      <th className="py-2.5 px-3 text-right">Total NF-e</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    <tr>
+                      <td className="py-3 px-3 font-semibold text-slate-900">
+                        {documentoModal.orcamento.itemNome}
+                      </td>
+                      <td className="py-3 px-3 font-mono">
+                        {documentoModal.orcamento.ncm}
+                      </td>
+                      <td className="py-3 px-3 text-right font-semibold">
+                        {documentoModal.orcamento.quantidade.toLocaleString(
+                          "pt-BR"
+                        )}
+                      </td>
+                      <td className="py-3 px-3 text-right">
+                        {documentoModal.orcamento.descontoPercentual}%
+                      </td>
+                      <td className="py-3 px-3 text-right">
+                        {formatarMoeda(documentoModal.orcamento.subtotal)}
+                      </td>
+                      <td className="py-3 px-3 text-right">
+                        {formatarMoeda(
+                          documentoModal.orcamento.cargaTributaria
+                        )}
+                      </td>
+                      <td className="py-3 px-3 text-right font-bold text-slate-950">
+                        {formatarMoeda(documentoModal.orcamento.totalNf)}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Detalhamento Fiscal & Totais */}
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start text-xs">
+                <div className="sm:col-span-7 border border-slate-300 rounded-lg p-3.5 space-y-1.5">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Detalhamento Tributário &amp; Liquidação
+                  </p>
+                  <p className="text-slate-700">
+                    Alíquotas aplicadas: ICMS{" "}
+                    <strong>{documentoModal.orcamento.icms}%</strong> • IPI{" "}
+                    <strong>{documentoModal.orcamento.ipi}%</strong> •
+                    PIS/COFINS{" "}
+                    <strong>{documentoModal.orcamento.pisCofins}%</strong> • ISS{" "}
+                    <strong>{documentoModal.orcamento.iss}%</strong> • DIFAL/ST{" "}
+                    <strong>{documentoModal.orcamento.difalSt}%</strong>
+                  </p>
+                  <p className="text-slate-700">
+                    Dados Bancários Favorecido: PIX{" "}
+                    <strong>{fornecedorDocumentoModal.chavePix}</strong> |{" "}
+                    {fornecedorDocumentoModal.contaBancaria}
+                  </p>
+                  <p className="text-slate-700">
+                    Instrução Obrigatória NF-e:{" "}
+                    <strong>
+                      {documentoModal.orcamento.numeroPO
+                        ? `Informar ${documentoModal.orcamento.numeroPO} nos dados adicionais da NF-e.`
+                        : "Aguardar emissão definitiva da PO antes do faturamento."}
+                    </strong>
+                    {documentoModal.orcamento.observacoes &&
+                      ` (${documentoModal.orcamento.observacoes})`}
+                  </p>
+                </div>
+
+                <div className="sm:col-span-5 bg-slate-100 border border-slate-300 rounded-lg p-3.5 space-y-1.5">
+                  <div className="flex justify-between">
+                    <span className="text-slate-600">Valor Produtos/Serv.:</span>
+                    <span className="font-semibold">
+                      {formatarMoeda(documentoModal.orcamento.subtotal)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-600">Carga Tributária:</span>
+                    <span className="font-semibold">
+                      {formatarMoeda(documentoModal.orcamento.cargaTributaria)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-emerald-800">
+                    <span>Crédito Recuperável:</span>
+                    <span className="font-semibold">
+                      -{" "}
+                      {formatarMoeda(documentoModal.orcamento.creditoEstimado)}
+                    </span>
+                  </div>
+                  <div className="pt-2 border-t border-slate-300 flex justify-between text-sm font-extrabold text-slate-950">
+                    <span>TOTAL DO DOCUMENTO:</span>
+                    <span>
+                      {formatarMoeda(documentoModal.orcamento.totalNf)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-[11px] text-slate-600">
+                    <span>Custo Líquido Efetivo (TCO):</span>
+                    <strong>
+                      {formatarMoeda(documentoModal.orcamento.custoLiquido)}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* Bloco de Assinaturas e Governança de Alçada */}
+              <div className="border-t border-slate-300 pt-4 space-y-2">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  Trilha de Aprovação &amp; Assinaturas Eletrônicas (Audit
+                  Trail)
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                  {normalizarTrilhaParaExibicao(
+                    documentoModal.orcamento,
+                    documentoModal.orcamento.trilhaAprovacao &&
+                      documentoModal.orcamento.trilhaAprovacao.length > 0
+                      ? documentoModal.orcamento.trilhaAprovacao
+                      : construirTrilhaPorValor(
+                          documentoModal.orcamento,
+                          documentoModal.orcamento.criadoEm
+                        )
+                  ).map((etapa) => (
+                    <div
+                      key={etapa.ordem}
+                      className="border border-slate-300 rounded-lg p-2.5 bg-slate-50 space-y-0.5"
+                    >
+                      <p className="text-[10px] font-bold uppercase text-slate-500">
+                        {etapa.ordem}. {etapa.cargo}
+                      </p>
+                      <p className="font-bold text-slate-900">
+                        {etapa.responsavel}
+                      </p>
+                      <p className="text-[11px] text-slate-600">
+                        {etapa.status === "concluido"
+                          ? `✓ Assinado em ${etapa.dataHora || "Homologado"}`
+                          : "⏳ Pendente de assinatura"}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal de Mensagem / Ajuda / Contestação / Reunião */}
       {modalMensagemAberto && (
