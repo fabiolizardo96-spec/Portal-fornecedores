@@ -11,7 +11,7 @@ import { createClient } from "../../lib/supabase/client";
 
 type PerfilOperacao = "adm" | "colaborador" | "fornecedor";
 type AbaWorkspace = "fornecedores" | "cotacao" | "esteira";
-type TipoDocumentoPDF = "cotacao" | "po" | "nfe";
+type TipoDocumentoPDF = "cotacao" | "po" | "instrucao_nfe";
 
 type EtapaFluxoCompra =
   | "Orcamento Criado"
@@ -82,6 +82,10 @@ interface OrcamentoRegistro {
     detalhes: string;
     registradoEm: string;
   };
+  numeroNfe?: string;
+  chaveAcessoNfe?: string;
+  dataEmissaoNfe?: string;
+  statusFinanceiro?: string;
   origem: "ADM & Owner" | "Mesa de Compras";
   criadoEm: string;
 }
@@ -264,17 +268,65 @@ function agoraFormatado(): string {
   });
 }
 
+function hojeDataBr(): string {
+  return new Date().toLocaleDateString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}
+
+function parseDataBr(str?: string): Date | null {
+  if (!str) return null;
+  const limpa = str.split(",")[0].trim();
+  const partes = limpa.split("/");
+  if (partes.length !== 3) return null;
+  const [dia, mes, ano] = partes.map(Number);
+  if (!dia || !mes || !ano) return null;
+  return new Date(ano, mes - 1, dia);
+}
+
+function extrairDiasPrazo(prazo: string): number {
+  const lower = prazo.toLowerCase();
+  if (lower.includes("prepayment") || lower.includes("à vista")) return 0;
+  if (lower.includes("15")) return 15;
+  if (lower.includes("30 / 60") || lower.includes("30/60")) return 45;
+  if (lower.includes("60")) return 60;
+  if (lower.includes("letter of credit")) return 30;
+  return 30;
+}
+
+function calcularDataVencimento(dataBaseStr: string, prazo: string): string {
+  const base = parseDataBr(dataBaseStr) || new Date();
+  const dias = extrairDiasPrazo(prazo);
+  const vencimento = new Date(base);
+  vencimento.setDate(vencimento.getDate() + dias);
+  return vencimento.toLocaleDateString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}
+
+function calcularRetencaoPadrao(
+  totalNf: number,
+  fornecedor?: Fornecedor
+): number {
+  const aliq =
+    fornecedor?.regimeTributario === "Lucro Real"
+      ? 0.0465
+      : fornecedor?.regimeTributario === "Lucro Presumido"
+      ? 0.0615
+      : 0.015;
+  return Number((totalNf * aliq).toFixed(2));
+}
+
 function limparTituloOperacional(titulo: string): string {
   return titulo.replace(/^Case\s*\d+\s*•\s*/i, "");
 }
 
 function nomeCurtoResponsavel(responsavel: string): string {
   return responsavel.split("(")[0].trim();
-}
-
-function gerarChaveAcessoSimulada(orcId: string): string {
-  const num = orcId.replace(/\D/g, "").padStart(6, "0");
-  return `3526 1248 9012 3400 0188 5500 1000 ${num} 1948 2710`;
 }
 
 function badgeEscopoCor(escopo: string): string {
@@ -428,6 +480,16 @@ function mapLinhaParaOrcamento(row: Record<string, unknown>): OrcamentoRegistro 
       : undefined,
     contestacaoFornecedor:
       row.contestacao_fornecedor as OrcamentoRegistro["contestacaoFornecedor"],
+    numeroNfe: row.numero_nfe ? String(row.numero_nfe) : undefined,
+    chaveAcessoNfe: row.chave_acesso_nfe
+      ? String(row.chave_acesso_nfe)
+      : undefined,
+    dataEmissaoNfe: row.data_emissao_nfe
+      ? String(row.data_emissao_nfe)
+      : undefined,
+    statusFinanceiro: row.status_financeiro
+      ? String(row.status_financeiro)
+      : undefined,
     origem:
       row.origem === "ADM & Owner" ? "ADM & Owner" : "Mesa de Compras",
     criadoEm: String(row.criado_em),
@@ -474,6 +536,10 @@ function mapOrcamentoParaLinha(o: OrcamentoRegistro) {
     po_emitida_em: o.poEmitidaEm ?? null,
     motivo_reprovacao: o.motivoReprovacao ?? null,
     contestacao_fornecedor: o.contestacaoFornecedor ?? null,
+    numero_nfe: o.numeroNfe ?? null,
+    chave_acesso_nfe: o.chaveAcessoNfe ?? null,
+    data_emissao_nfe: o.dataEmissaoNfe ?? null,
+    status_financeiro: o.statusFinanceiro ?? "Aguardando NF-e",
     origem: o.origem,
     criado_em: o.criadoEm,
   };
@@ -537,6 +603,15 @@ function OperacoesConteudo() {
     orcamento: OrcamentoRegistro;
     tipo: TipoDocumentoPDF;
   } | null>(null);
+
+  // Modal do Fornecedor para informar NF-e real emitida na SEFAZ
+  const [nfeModalOrcamento, setNfeModalOrcamento] =
+    useState<OrcamentoRegistro | null>(null);
+  const [inputNumeroNfe, setInputNumeroNfe] = useState<string>("");
+  const [inputChaveAcesso, setInputChaveAcesso] = useState<string>("");
+  const [inputDataEmissaoNfe, setInputDataEmissaoNfe] = useState<string>(
+    hojeDataBr()
+  );
 
   const [fornecedores, setFornecedores] = useState<Fornecedor[]>(
     FORNECEDORES_20_CIDADES
@@ -832,6 +907,79 @@ function OperacoesConteudo() {
     if (typeof window !== "undefined") {
       window.print();
     }
+  }
+
+  function abrirModalInformarNfe(orc: OrcamentoRegistro) {
+    setNfeModalOrcamento(orc);
+    setInputNumeroNfe(orc.numeroNfe || "");
+    setInputChaveAcesso(orc.chaveAcessoNfe || "");
+    setInputDataEmissaoNfe(orc.dataEmissaoNfe || hojeDataBr());
+  }
+
+  async function handleSalvarNfeFornecedor(e: React.FormEvent) {
+    e.preventDefault();
+    if (!nfeModalOrcamento) return;
+
+    const numeroLimpo = inputNumeroNfe.trim();
+    const chaveLimpa = inputChaveAcesso.replace(/\D/g, "").trim();
+    const dataLimpa = inputDataEmissaoNfe.trim() || hojeDataBr();
+
+    if (!numeroLimpo) {
+      notificar("Informe o número da NF-e emitida pelo fornecedor.");
+      return;
+    }
+
+    const forn = FORNECEDORES_20_CIDADES.find(
+      (f) => f.id === nfeModalOrcamento.fornecedorId
+    );
+    const dataPrevista = calcularDataVencimento(
+      dataLimpa,
+      nfeModalOrcamento.prazoPagamento
+    );
+    const retencao = calcularRetencaoPadrao(nfeModalOrcamento.totalNf, forn);
+    const valorLiquido = Math.max(
+      0,
+      Number((nfeModalOrcamento.totalNf - retencao).toFixed(2))
+    );
+
+    if (supabase) {
+      const { error } = await supabase
+        .from("orcamentos_p2p")
+        .update({
+          numero_nfe: numeroLimpo,
+          chave_acesso_nfe: chaveLimpa || null,
+          data_emissao_nfe: dataLimpa,
+          data_prevista_pagamento: dataPrevista,
+          retencao_impostos: retencao,
+          valor_liquido_pagar: valorLiquido,
+          status_financeiro: "Em Conferência (3-Way)",
+        })
+        .eq("id", nfeModalOrcamento.id);
+
+      if (error) {
+        notificar(`Erro ao registrar NF-e no Supabase: ${error.message}`);
+        return;
+      }
+    }
+
+    setOrcamentos((prev) =>
+      prev.map((o) =>
+        o.id === nfeModalOrcamento.id
+          ? {
+              ...o,
+              numeroNfe: numeroLimpo,
+              chaveAcessoNfe: chaveLimpa || undefined,
+              dataEmissaoNfe: dataLimpa,
+              statusFinanceiro: "Em Conferência (3-Way)",
+            }
+          : o
+      )
+    );
+
+    notificar(
+      `NF-e ${numeroLimpo} enviada para conferência 3-Way no Financeiro. Previsão de pagamento: ${dataPrevista}.`
+    );
+    setNfeModalOrcamento(null);
   }
 
   function abrirModalFornecedor(
@@ -2346,12 +2494,13 @@ function OperacoesConteudo() {
 
                 <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 text-xs text-slate-700 space-y-1">
                   <p className="font-bold text-slate-900">
-                    Documentação &amp; Emissão NF-e
+                    Emissão de NF-e pelo Fornecedor
                   </p>
                   <p className="leading-relaxed">
-                    Clique em <strong>PDF / Espelho NF-e</strong> no pedido ao
-                    lado para baixar a Ordem de Compra formal e conferir a base
-                    tributária antes de emitir sua NF-e.
+                    Após o recebimento da PO, emita sua NF-e oficial na SEFAZ
+                    referenciando a PO e clique em{" "}
+                    <strong>Informar NF-e Emitida</strong> para enviar à
+                    conferência do Financeiro.
                   </p>
                 </div>
               </aside>
@@ -2492,6 +2641,11 @@ function OperacoesConteudo() {
                               {orc.numeroPO && (
                                 <span className="text-xs font-bold text-emerald-950 bg-emerald-200 px-2 py-0.5 rounded">
                                   {orc.numeroPO}
+                                </span>
+                              )}
+                              {orc.numeroNfe && (
+                                <span className="text-xs font-bold text-sky-950 bg-sky-100 px-2 py-0.5 rounded">
+                                  NF-e: {orc.numeroNfe}
                                 </span>
                               )}
                               <span
@@ -2716,7 +2870,7 @@ function OperacoesConteudo() {
                                 onClick={() => abrirDocumentoPDF(orc)}
                                 className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold cursor-pointer"
                               >
-                                Emitir PDF (Orçamento / PO / NF-e)
+                                Emitir PDF (Orçamento / PO / Instrução)
                               </button>
                             </div>
 
@@ -2732,6 +2886,17 @@ function OperacoesConteudo() {
                           </div>
                         ) : (
                           <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                            {orc.etapaFluxo === "PO Emitida (Aprovado)" && (
+                              <button
+                                type="button"
+                                onClick={() => abrirModalInformarNfe(orc)}
+                                className="px-3.5 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold cursor-pointer"
+                              >
+                                {orc.numeroNfe
+                                  ? `Editar NF-e (${orc.numeroNfe})`
+                                  : "Informar NF-e Emitida"}
+                              </button>
+                            )}
                             {orc.numeroPO && (
                               <button
                                 type="button"
@@ -2762,7 +2927,7 @@ function OperacoesConteudo() {
                               }
                               className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
                             >
-                              PDF Orçamento / PO / Espelho NF-e
+                              PDF Orçamento / PO / Instrução
                             </button>
                             <button
                               type="button"
@@ -2936,6 +3101,98 @@ function OperacoesConteudo() {
         )}
       </main>
 
+      {/* ==================== MODAL FORNECEDOR: INFORMAR NF-E REAL EMITIDA ==================== */}
+      {nfeModalOrcamento && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-sky-700">
+                  Faturamento do Fornecedor • Envio para 3-Way Matching
+                </p>
+                <h3 className="text-base font-bold text-slate-900">
+                  Informar NF-e Emitida ({nfeModalOrcamento.numeroPO || nfeModalOrcamento.id})
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setNfeModalOrcamento(null)}
+                className="text-xs font-semibold text-slate-500 hover:text-slate-900 px-2.5 py-1 rounded border border-slate-200 cursor-pointer"
+              >
+                Fechar
+              </button>
+            </div>
+
+            <form onSubmit={handleSalvarNfeFornecedor} className="space-y-3.5 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Número da NF-e
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={inputNumeroNfe}
+                    onChange={(e) => setInputNumeroNfe(e.target.value)}
+                    placeholder="Ex.: 00048219"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Data de Emissão (DD/MM/AAAA)
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={inputDataEmissaoNfe}
+                    onChange={(e) => setInputDataEmissaoNfe(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Chave de Acesso da NF-e (44 dígitos)
+                </label>
+                <input
+                  type="text"
+                  maxLength={54}
+                  value={inputChaveAcesso}
+                  onChange={(e) => setInputChaveAcesso(e.target.value)}
+                  placeholder="3526 0000 0000 0000 0000 5500 1000 0000 0010 0000 0000"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono"
+                />
+              </div>
+
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1 text-slate-700">
+                <p>
+                  Valor da PO: <strong>{formatarMoeda(nfeModalOrcamento.totalNf)}</strong> •
+                  Prazo: <strong>{nfeModalOrcamento.prazoPagamento}</strong>
+                </p>
+                <p>
+                  Vencimento previsto calculado:{" "}
+                  <strong className="text-emerald-800">
+                    {calcularDataVencimento(
+                      inputDataEmissaoNfe,
+                      nfeModalOrcamento.prazoPagamento
+                    )}
+                  </strong>
+                </p>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-bold cursor-pointer"
+              >
+                Registrar NF-e &amp; Enviar ao Financeiro →
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* ==================== MODAL DE EMISSÃO DE DOCUMENTOS (PDF / IMPRESSÃO) ==================== */}
       {documentoModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
@@ -2980,16 +3237,16 @@ function OperacoesConteudo() {
                   onClick={() =>
                     setDocumentoModal({
                       ...documentoModal,
-                      tipo: "nfe",
+                      tipo: "instrucao_nfe",
                     })
                   }
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                    documentoModal.tipo === "nfe"
+                    documentoModal.tipo === "instrucao_nfe"
                       ? "bg-sky-400 text-slate-950"
                       : "bg-white/10 text-slate-200 hover:bg-white/20"
                   }`}
                 >
-                  3. Espelho NF-e / DANFE
+                  3. Instrução de Faturamento (Para Fornecedor)
                 </button>
               </div>
 
@@ -3015,20 +3272,32 @@ function OperacoesConteudo() {
               id="area-impressao-pdf"
               className="p-6 sm:p-8 bg-white text-slate-900 space-y-6 max-h-[82vh] overflow-y-auto"
             >
+              {/* Banner explícito de não-documento-fiscal na aba 3 */}
+              {documentoModal.tipo === "instrucao_nfe" && (
+                <div className="border-2 border-amber-500 bg-amber-50 text-amber-950 rounded-lg px-4 py-2.5 text-xs font-bold">
+                  COMPROVANTE DE ORÇAMENTO DETALHADO &amp; INSTRUÇÃO PARA
+                  EMISSÃO DE NF-E PELO FORNECEDOR — NÃO VALE COMO DOCUMENTO
+                  FISCAL. A NF-e oficial deve ser emitida pelo fornecedor na
+                  SEFAZ e informada no portal.
+                </div>
+              )}
+
               <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-slate-900 pb-4">
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-widest text-amber-700">
-                    ATLAS SUPPLY &amp; COMÉRCIO S.A. • STRATEGIC SOURCING &amp; P2P
+                    COMPROVANTE DE ORÇAMENTO DETALHADO &amp; INSTRUÇÃO PARA
+                    EMISSÃO DE NF-E PELO FORNECEDOR — NÃO VALE COMO DOCUMENTO
+                    FISCAL
                   </p>
                   <h2 className="text-xl font-extrabold text-slate-900 mt-1">
                     {documentoModal.tipo === "cotacao"
-                      ? `PROPOSTA COMERCIAL & ORÇAMENTO (${documentoModal.orcamento.id})`
+                      ? `PROPOSTA COMERCIAL & ORÇAMENTO DETALHADO (${documentoModal.orcamento.id})`
                       : documentoModal.tipo === "po"
                       ? `ORDEM DE COMPRA / PURCHASE ORDER (${
                           documentoModal.orcamento.numeroPO ||
                           "AGUARDANDO APROVAÇÃO"
                         })`
-                      : `ESPELHO DE FATURAMENTO & CONFERÊNCIA NF-E`}
+                      : `INSTRUÇÃO DE FATURAMENTO PARA EMISSÃO DE NF-E PELO FORNECEDOR`}
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
                     CNPJ Comprador: 42.819.510/0001-90 • São Paulo/SP • Emissão:{" "}
@@ -3058,33 +3327,36 @@ function OperacoesConteudo() {
                 </div>
               </div>
 
-              {documentoModal.tipo === "nfe" && (
-                <div className="border border-slate-400 rounded-lg p-3 bg-slate-50 space-y-2 text-xs">
-                  <div className="flex flex-wrap justify-between gap-2 border-b border-slate-300 pb-2">
+              {/* Bloco de orientação ao fornecedor (sem chave de acesso fictícia) */}
+              {documentoModal.tipo === "instrucao_nfe" && (
+                <div className="border border-slate-300 rounded-lg p-3.5 bg-slate-50 space-y-2 text-xs">
+                  <div className="flex flex-wrap justify-between gap-2 border-b border-slate-200 pb-2">
                     <div>
                       <span className="text-[10px] font-bold uppercase text-slate-500 block">
-                        Natureza da Operação
+                        Diretriz de Faturamento ao Fornecedor
                       </span>
                       <strong>
-                        5.102 / 6.102 — Venda de Mercadoria / Fornecimento
-                        Homologado
+                        Emitir NF-e (Modelo 55) na SEFAZ conforme PO homologada
+                        e informar o número e a chave de acesso no portal
                       </strong>
                     </div>
                     <div>
                       <span className="text-[10px] font-bold uppercase text-slate-500 block">
-                        Série / Modelo NF-e
+                        NF-e Registrada pelo Fornecedor
                       </span>
-                      <strong>Modelo 55 • Série 001 • Pré-Validação Fiscal</strong>
+                      <strong>
+                        {documentoModal.orcamento.numeroNfe
+                          ? `NF-e ${documentoModal.orcamento.numeroNfe} (${
+                              documentoModal.orcamento.dataEmissaoNfe || ""
+                            })`
+                          : "Aguardando transmissão do fornecedor"}
+                      </strong>
                     </div>
                   </div>
-                  <div>
-                    <span className="text-[10px] font-bold uppercase text-slate-500 block">
-                      Chave de Acesso Referencial (Pré-Emissão)
-                    </span>
-                    <code className="font-mono text-xs font-bold tracking-wider text-slate-900">
-                      {gerarChaveAcessoSimulada(documentoModal.orcamento.id)}
-                    </code>
-                  </div>
+                  <p className="text-slate-600">
+                    Chave de acesso: gerada exclusivamente no XML autorizado pela
+                    SEFAZ após o faturamento do fornecedor.
+                  </p>
                 </div>
               )}
 
@@ -3154,7 +3426,7 @@ function OperacoesConteudo() {
                       <th className="py-2.5 px-3 text-right">Desc.</th>
                       <th className="py-2.5 px-3 text-right">Subtotal</th>
                       <th className="py-2.5 px-3 text-right">Tributos</th>
-                      <th className="py-2.5 px-3 text-right">Total NF-e</th>
+                      <th className="py-2.5 px-3 text-right">Total Previsto</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
