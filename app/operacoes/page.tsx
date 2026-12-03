@@ -518,6 +518,10 @@ function OperacoesConteudo() {
       ? COLABORADOR_RESPONSAVEL.email
       : "mariana.costa@packsul.com.br");
 
+  const linkFinanceiro = `/financeiro?perfil=${perfil}&usuario=${encodeURIComponent(
+    usuarioExibido
+  )}`;
+
   const [abaAtiva, setAbaAtiva] = useState<AbaWorkspace>(
     perfil === "fornecedor" ? "esteira" : "cotacao"
   );
@@ -529,7 +533,6 @@ function OperacoesConteudo() {
   >({});
   const [carregandoBanco, setCarregandoBanco] = useState<boolean>(true);
 
-  // Estado do Modal de Emissão de Documentos PDF
   const [documentoModal, setDocumentoModal] = useState<{
     orcamento: OrcamentoRegistro;
     tipo: TipoDocumentoPDF;
@@ -1349,7 +1352,6 @@ function OperacoesConteudo() {
     };
   }, [calculos.totalNf, areaAtual]);
 
-  // Fornecedor associado ao documento aberto no modal PDF
   const fornecedorDocumentoModal = useMemo(() => {
     if (!documentoModal) return fornecedorAtual;
     return (
@@ -1360,7 +1362,6 @@ function OperacoesConteudo() {
 
   return (
     <div className="relative min-h-screen text-slate-900 flex flex-col">
-      {/* Estilo dedicado para impressão limpa apenas do documento PDF */}
       <style jsx global>{`
         @media print {
           body * {
@@ -1430,12 +1431,20 @@ function OperacoesConteudo() {
             </span>
           </div>
 
-          <Link
-            href="/"
-            className="text-amber-300 hover:text-amber-200 font-medium transition-colors"
-          >
-            ← Portal Home
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link
+              href={linkFinanceiro}
+              className="text-emerald-300 hover:text-emerald-200 font-semibold transition-colors"
+            >
+              Financeiro &amp; Treasury →
+            </Link>
+            <Link
+              href="/"
+              className="text-amber-300 hover:text-amber-200 font-medium transition-colors"
+            >
+              ← Portal Home
+            </Link>
+          </div>
         </div>
       </div>
 
@@ -2469,7 +2478,6 @@ function OperacoesConteudo() {
                         key={orc.id}
                         className="rounded-xl border border-slate-200 p-4 space-y-3 bg-white shadow-2xs"
                       >
-                        {/* Linha principal compacta */}
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="space-y-1">
                             <div className="flex flex-wrap items-center gap-1.5">
@@ -2533,7 +2541,6 @@ function OperacoesConteudo() {
                           </div>
                         </div>
 
-                        {/* Faixa limpa de responsável pendente */}
                         {pendenteAtual && (
                           <div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
                             <span>
@@ -2547,7 +2554,6 @@ function OperacoesConteudo() {
                           </div>
                         )}
 
-                        {/* Trilha horizontal limpa de responsáveis */}
                         <div className="bg-slate-50 border border-slate-200/90 rounded-lg px-3 py-2.5 space-y-2">
                           <div className="flex items-center justify-between gap-2 text-[11px]">
                             <div className="flex flex-wrap items-center gap-1.5">
@@ -2674,7 +2680,7 @@ function OperacoesConteudo() {
                                     <button
                                       type="button"
                                       onClick={() => reprovarRequisicao(orc)}
-                                      className="px-3 py-1.5 rounded-lg border border-rose-300 hover:bg-rose-50 text-rose-700 text-xs font-semibold cursor-pointer"
+                                      className="px-3.5 py-1.5 rounded-lg border border-rose-300 hover:bg-rose-50 text-rose-700 text-xs font-semibold cursor-pointer"
                                     >
                                       Return PR
                                     </button>
@@ -2683,18 +2689,28 @@ function OperacoesConteudo() {
 
                               {orc.etapaFluxo === "PO Emitida (Aprovado)" &&
                                 orc.numeroPO && (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      copiarTexto(orc.numeroPO!, "Número da PO")
-                                    }
-                                    className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
-                                  >
-                                    Copy {orc.numeroPO}
-                                  </button>
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        copiarTexto(
+                                          orc.numeroPO!,
+                                          "Número da PO"
+                                        )
+                                      }
+                                      className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
+                                    >
+                                      Copy {orc.numeroPO}
+                                    </button>
+                                    <Link
+                                      href={linkFinanceiro}
+                                      className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold"
+                                    >
+                                      Ir para Financeiro →
+                                    </Link>
+                                  </>
                                 )}
 
-                              {/* Botão de Emissão de Documentos PDF (RFQ / PO / NF-e) */}
                               <button
                                 type="button"
                                 onClick={() => abrirDocumentoPDF(orc)}
@@ -2730,6 +2746,12 @@ function OperacoesConteudo() {
                                 Copy PO for NF-e ({orc.numeroPO})
                               </button>
                             )}
+                            <Link
+                              href={linkFinanceiro}
+                              className="px-3.5 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold"
+                            >
+                              Ver Previsão de Pagamento →
+                            </Link>
                             <button
                               type="button"
                               onClick={() =>
@@ -2918,7 +2940,6 @@ function OperacoesConteudo() {
       {documentoModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
           <div className="bg-white rounded-2xl border border-slate-300 max-w-4xl w-full shadow-2xl overflow-hidden my-auto">
-            {/* Barra de controles do visualizador (oculta na impressão PDF) */}
             <div className="no-print bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
@@ -2990,12 +3011,10 @@ function OperacoesConteudo() {
               </div>
             </div>
 
-            {/* Folha A4 Corporativa (Área capturada na impressão / Salvar PDF) */}
             <div
               id="area-impressao-pdf"
               className="p-6 sm:p-8 bg-white text-slate-900 space-y-6 max-h-[82vh] overflow-y-auto"
             >
-              {/* Cabeçalho Institucional do Documento */}
               <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-slate-900 pb-4">
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-widest text-amber-700">
@@ -3039,7 +3058,6 @@ function OperacoesConteudo() {
                 </div>
               </div>
 
-              {/* Bloco específico de Espelho NF-e (Chave de acesso e Natureza) */}
               {documentoModal.tipo === "nfe" && (
                 <div className="border border-slate-400 rounded-lg p-3 bg-slate-50 space-y-2 text-xs">
                   <div className="flex flex-wrap justify-between gap-2 border-b border-slate-300 pb-2">
@@ -3070,7 +3088,6 @@ function OperacoesConteudo() {
                 </div>
               )}
 
-              {/* Dados do Fornecedor e Dados Internos de Alocação */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div className="border border-slate-300 rounded-lg p-3.5 space-y-1">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
@@ -3127,7 +3144,6 @@ function OperacoesConteudo() {
                 </div>
               </div>
 
-              {/* Tabela de Itens e Composição Tributária */}
               <div className="border border-slate-300 rounded-lg overflow-hidden">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-900 text-white uppercase text-[10px]">
@@ -3173,7 +3189,6 @@ function OperacoesConteudo() {
                 </table>
               </div>
 
-              {/* Detalhamento Fiscal & Totais */}
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start text-xs">
                 <div className="sm:col-span-7 border border-slate-300 rounded-lg p-3.5 space-y-1.5">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
@@ -3240,7 +3255,6 @@ function OperacoesConteudo() {
                 </div>
               </div>
 
-              {/* Bloco de Assinaturas e Governança de Alçada */}
               <div className="border-t border-slate-300 pt-4 space-y-2">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                   Trilha de Aprovação &amp; Assinaturas Eletrônicas (Audit
