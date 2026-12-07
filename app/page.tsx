@@ -101,25 +101,25 @@ const PILARES = [
 
 export default function HomePage() {
   return (
-    <div className="relative min-h-screen bg-[#F4F7F9] text-slate-900 flex flex-col">
-      {/* Imagem de fundo em nível equilibrado com camada de assinatura Atlas */}
-      <div className="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
+    <div className="relative min-h-screen text-slate-900 flex flex-col">
+      {/* Imagem de fundo visível em nível equilibrado com camada de assinatura Atlas */}
+      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#F4F7F9]">
         <img
           src="/images/parceria-comercial.jpg"
           alt="Operação e cadeia de suprimentos Atlas Supply & Comércio"
-          className="w-full h-full object-cover object-center opacity-45 saturate-75"
+          className="w-full h-full object-cover object-center opacity-55"
         />
         <div
           className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(180deg, rgba(244,247,249,0.72) 0%, rgba(244,247,249,0.82) 55%, rgba(15,61,76,0.16) 100%)",
+              "linear-gradient(180deg, rgba(244,247,249,0.68) 0%, rgba(244,247,249,0.78) 55%, rgba(15,61,76,0.22) 100%)",
           }}
         />
       </div>
 
       {/* Barra superior limpa com identidade Atlas Atlântico & Cobre */}
-      <header className="bg-white/95 backdrop-blur-xs border-b border-slate-200/90 sticky top-0 z-30">
+      <header className="relative z-20 bg-white/95 backdrop-blur-xs border-b border-slate-200/90 sticky top-0">
         <div className="h-1 bg-gradient-to-r from-[#0F3D4C] via-[#0F3D4C] to-[#C2593F]" />
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-3">
@@ -172,7 +172,7 @@ export default function HomePage() {
       </header>
 
       {/* Conteúdo principal */}
-      <main className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-10 flex-1">
+      <main className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-10 flex-1">
         {/* Hero editorial com assinatura Atlântico & Cobre */}
         <section className="max-w-3xl space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/90 border border-[#0F3D4C]/20 text-[11px] font-bold uppercase tracking-wider text-[#0F3D4C] shadow-2xs">
@@ -251,7 +251,7 @@ export default function HomePage() {
       </main>
 
       {/* Rodapé alinhado à identidade */}
-      <footer className="bg-white/95 backdrop-blur-xs border-t border-slate-200/90 py-4 px-4 sm:px-6 text-xs text-slate-500">
+      <footer className="relative z-10 bg-white/95 backdrop-blur-xs border-t border-slate-200/90 py-4 px-4 sm:px-6 text-xs text-slate-500">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <span>
             © 2026{" "}
