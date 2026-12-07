@@ -52,6 +52,55 @@ interface RegistroFinanceiro {
   criadoEm: string;
 }
 
+function AtlasBrandMark({ size = 34 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-label="Atlas Brand Emblem"
+    >
+      <circle
+        cx="24"
+        cy="24"
+        r="17"
+        stroke="#0F3D4C"
+        strokeWidth="2.4"
+      />
+      <ellipse
+        cx="24"
+        cy="24"
+        rx="8.5"
+        ry="17"
+        stroke="#0F3D4C"
+        strokeWidth="1.9"
+      />
+      <path
+        d="M7 24H41"
+        stroke="#0F3D4C"
+        strokeWidth="1.9"
+      />
+      <path
+        d="M10.5 15.5C14.5 17.5 19.1 18.5 24 18.5C28.9 18.5 33.5 17.5 37.5 15.5"
+        stroke="#0F3D4C"
+        strokeWidth="1.6"
+      />
+      <path
+        d="M10.5 32.5C14.5 30.5 19.1 29.5 24 29.5C28.9 29.5 33.5 30.5 37.5 32.5"
+        stroke="#0F3D4C"
+        strokeWidth="1.6"
+      />
+      <path
+        d="M24 3L26.7 21.3L45 24L26.7 26.7L24 45L21.3 26.7L3 24L21.3 21.3L24 3Z"
+        fill="#C2593F"
+      />
+      <circle cx="24" cy="24" r="2.6" fill="#FFFFFF" />
+    </svg>
+  );
+}
+
 function formatarMoeda(valor: number): string {
   return valor.toLocaleString("pt-BR", {
     style: "currency",
@@ -212,10 +261,10 @@ function badgeStatusEstilo(status: string): string {
     return "bg-emerald-50 text-emerald-800 border-emerald-200";
   }
   if (status === "Aprovado p/ Pagamento") {
-    return "bg-blue-50 text-blue-800 border-blue-200";
+    return "bg-[#0F3D4C]/10 text-[#0F3D4C] border-[#0F3D4C]/25";
   }
   if (status === "Em Conferência (3-Way)") {
-    return "bg-amber-50 text-amber-800 border-amber-200";
+    return "bg-[#C2593F]/10 text-[#9B3F28] border-[#C2593F]/30";
   }
   return "bg-slate-100 text-slate-700 border-slate-200";
 }
@@ -256,7 +305,6 @@ function FinanceiroConteudo() {
   const [selecionadoId, setSelecionadoId] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
-  // Inputs do painel inspetor (coluna direita)
   const [retencaoEditada, setRetencaoEditada] = useState<string>("0");
   const [formaPagamentoInput, setFormaPagamentoInput] =
     useState<string>("PIX Corporativo");
@@ -499,7 +547,7 @@ function FinanceiroConteudo() {
     : 0;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+    <div className="min-h-screen bg-[#F4F7F9] text-slate-900 flex flex-col">
       <style jsx global>{`
         @media print {
           body * {
@@ -525,38 +573,43 @@ function FinanceiroConteudo() {
         }
       `}</style>
 
-      {/* Top Navigation Bar (Clean Google Cloud / Workspace Style) */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      {/* Top Navigation Bar — Identidade Atlas Atlântico & Cobre */}
+      <header className="bg-white border-b border-slate-200/90 sticky top-0 z-30">
+        <div className="h-1 bg-gradient-to-r from-[#0F3D4C] via-[#0F3D4C] to-[#C2593F]" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-15 flex items-center justify-between gap-3 py-2.5">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-slate-900 text-white font-bold text-xs flex items-center justify-center">
-              AS
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
-                  Treasury &amp; Accounts Payable
-                </h1>
-                <span className="hidden sm:inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-                  3-Way Matching &amp; Cash Flow
-                </span>
+            <AtlasBrandMark size={34} />
+            <div className="flex items-center gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-base font-extrabold tracking-wider text-[#0F3D4C]">
+                    ATLAS
+                  </span>
+                  <span className="text-slate-300">|</span>
+                  <h1 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
+                    Treasury &amp; Accounts Payable
+                  </h1>
+                  <span className="hidden md:inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#0F3D4C]/8 text-[#0F3D4C] border border-[#0F3D4C]/20">
+                    3-Way Matching &amp; Cash Flow
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500 hidden sm:block">
+                  Cadeia de suprimentos, liquidação e conciliação •{" "}
+                  {usuarioExibido}
+                </p>
               </div>
-              <p className="text-[11px] text-slate-500 hidden sm:block">
-                Atlas Supply &amp; Comércio • {usuarioExibido}
-              </p>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            {/* Seletor compacto de perfil em pílulas */}
-            <div className="hidden md:inline-flex items-center bg-slate-100 border border-slate-200 rounded-full p-0.5 text-[11px]">
+            <div className="hidden md:inline-flex items-center bg-[#F4F7F9] border border-slate-200 rounded-full p-0.5 text-[11px]">
               <button
                 type="button"
                 onClick={() => alternarPerfil("adm")}
                 className={`px-2.5 py-1 rounded-full font-semibold transition-colors cursor-pointer ${
                   perfil === "adm"
-                    ? "bg-white text-slate-900 shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-[#0F3D4C] text-white shadow-2xs"
+                    : "text-slate-600 hover:text-[#0F3D4C]"
                 }`}
               >
                 ADM / CFO
@@ -566,8 +619,8 @@ function FinanceiroConteudo() {
                 onClick={() => alternarPerfil("colaborador")}
                 className={`px-2.5 py-1 rounded-full font-semibold transition-colors cursor-pointer ${
                   perfil === "colaborador"
-                    ? "bg-white text-slate-900 shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-[#0F3D4C] text-white shadow-2xs"
+                    : "text-slate-600 hover:text-[#0F3D4C]"
                 }`}
               >
                 Analista AP
@@ -577,8 +630,8 @@ function FinanceiroConteudo() {
                 onClick={() => alternarPerfil("fornecedor")}
                 className={`px-2.5 py-1 rounded-full font-semibold transition-colors cursor-pointer ${
                   perfil === "fornecedor"
-                    ? "bg-white text-slate-900 shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-[#C2593F] text-white shadow-2xs"
+                    : "text-slate-600 hover:text-[#C2593F]"
                 }`}
               >
                 Fornecedor
@@ -587,7 +640,7 @@ function FinanceiroConteudo() {
 
             <Link
               href={linkOperacoes}
-              className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 transition-colors"
+              className="px-3.5 py-1.5 rounded-lg border border-[#0F3D4C]/25 bg-white hover:bg-[#0F3D4C] hover:text-white text-xs font-semibold text-[#0F3D4C] transition-colors"
             >
               ← Procurement (POs)
             </Link>
@@ -597,12 +650,12 @@ function FinanceiroConteudo() {
 
       <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5 flex-1">
         {aviso && (
-          <div className="bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl flex items-center justify-between gap-2 shadow-sm">
+          <div className="bg-[#0F3D4C] text-white text-xs font-medium px-4 py-2.5 rounded-xl flex items-center justify-between gap-2 shadow-sm">
             <span>{aviso}</span>
             <button
               type="button"
               onClick={() => setAviso(null)}
-              className="text-sky-300 hover:text-sky-200 underline cursor-pointer"
+              className="text-amber-200 hover:text-white underline cursor-pointer"
             >
               Fechar
             </button>
@@ -612,21 +665,21 @@ function FinanceiroConteudo() {
         {/* ==================== FAIXA EXECUTIVA: 3 BLOCOS DE TESOURARIA ==================== */}
         <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {/* Bloco 1: Posição de Contas a Pagar / Receber */}
-          <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+          <div className="bg-white rounded-xl border border-slate-200/90 p-4 space-y-3 shadow-2xs">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#0F3D4C]">
                 {perfil === "fornecedor"
                   ? "Posição de Recebíveis"
                   : "Posição Contas a Pagar (AP)"}
               </span>
-              <span className="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">
+              <span className="text-[11px] font-bold text-[#C2593F] bg-[#C2593F]/10 px-2.5 py-0.5 rounded-full">
                 {metricas.percentualLiquidado}% liquidado
               </span>
             </div>
 
             <div className="flex items-baseline justify-between gap-2">
               <div>
-                <p className="text-2xl font-bold text-slate-900 tabular-nums">
+                <p className="text-2xl font-bold text-[#0F3D4C] tabular-nums">
                   {formatarMoeda(metricas.totalAberto)}
                 </p>
                 <p className="text-[11px] text-slate-500">
@@ -641,18 +694,18 @@ function FinanceiroConteudo() {
               </div>
             </div>
 
-            <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div className="w-full h-2 bg-[#F4F7F9] rounded-full overflow-hidden">
               <div
-                className="h-full bg-blue-600 rounded-full transition-all"
+                className="h-full bg-[#0F3D4C] rounded-full transition-all"
                 style={{ width: `${metricas.percentualLiquidado}%` }}
               />
             </div>
           </div>
 
           {/* Bloco 2: Janela de Vencimentos (Aging) */}
-          <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+          <div className="bg-white rounded-xl border border-slate-200/90 p-4 space-y-3 shadow-2xs">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#0F3D4C]">
                 Cronograma de Vencimentos
               </span>
               <span className="text-[11px] text-slate-500">
@@ -661,24 +714,24 @@ function FinanceiroConteudo() {
             </div>
 
             <div className="grid grid-cols-3 gap-2 pt-1">
-              <div className="bg-amber-50/70 border border-amber-200/80 rounded-lg p-2.5">
-                <p className="text-[10px] font-bold uppercase text-amber-800">
+              <div className="bg-[#C2593F]/8 border border-[#C2593F]/25 rounded-lg p-2.5">
+                <p className="text-[10px] font-bold uppercase text-[#C2593F]">
                   Até 7 dias
                 </p>
-                <p className="text-sm font-bold text-amber-950 tabular-nums mt-0.5">
+                <p className="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
                   {formatarMoeda(metricas.venc7d)}
                 </p>
               </div>
-              <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
-                <p className="text-[10px] font-bold uppercase text-slate-600">
+              <div className="bg-[#F4F7F9] border border-slate-200 rounded-lg p-2.5">
+                <p className="text-[10px] font-bold uppercase text-[#0F3D4C]">
                   8 a 15 dias
                 </p>
                 <p className="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
                   {formatarMoeda(metricas.venc15d)}
                 </p>
               </div>
-              <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
-                <p className="text-[10px] font-bold uppercase text-slate-600">
+              <div className="bg-[#F4F7F9] border border-slate-200 rounded-lg p-2.5">
+                <p className="text-[10px] font-bold uppercase text-[#0F3D4C]">
                   30+ dias
                 </p>
                 <p className="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
@@ -689,28 +742,28 @@ function FinanceiroConteudo() {
           </div>
 
           {/* Bloco 3: Eficiência Tributária & Retenções */}
-          <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+          <div className="bg-white rounded-xl border border-slate-200/90 p-4 space-y-3 shadow-2xs">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#0F3D4C]">
                 Compliance Fiscal &amp; Retenções
               </span>
-              <span className="text-[11px] text-emerald-700 font-semibold">
+              <span className="text-[11px] text-[#0F3D4C] font-semibold">
                 ICMS / PIS / COFINS / IRRF
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-3 pt-1">
-              <div className="border-l-2 border-slate-900 pl-3">
+              <div className="border-l-2 border-[#C2593F] pl-3">
                 <p className="text-[11px] text-slate-500">Retido na Fonte</p>
                 <p className="text-base font-bold text-slate-900 tabular-nums">
                   {formatarMoeda(metricas.totalRetencoes)}
                 </p>
               </div>
-              <div className="border-l-2 border-emerald-600 pl-3">
+              <div className="border-l-2 border-[#0F3D4C] pl-3">
                 <p className="text-[11px] text-slate-500">
                   Crédito Recuperável
                 </p>
-                <p className="text-base font-bold text-emerald-700 tabular-nums">
+                <p className="text-base font-bold text-[#0F3D4C] tabular-nums">
                   {formatarMoeda(metricas.totalCreditos)}
                 </p>
               </div>
@@ -721,11 +774,10 @@ function FinanceiroConteudo() {
         {/* ==================== COCKPIT SPLIT-VIEW DE 2 COLUNAS ==================== */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* COLUNA ESQUERDA (~62% -> 7 cols): LEDGER CONTÁBIL & FILA */}
-          <div className="lg:col-span-7 bg-white rounded-xl border border-slate-200 overflow-hidden">
-            {/* Barra de busca e filter chips */}
+          <div className="lg:col-span-7 bg-white rounded-xl border border-slate-200/90 overflow-hidden shadow-2xs">
             <div className="p-4 border-b border-slate-200 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-bold text-slate-900">
+                <h2 className="text-sm font-bold text-[#0F3D4C]">
                   Ledger de Títulos &amp; Faturas ({registrosFiltrados.length})
                 </h2>
                 <input
@@ -733,7 +785,7 @@ function FinanceiroConteudo() {
                   value={busca}
                   onChange={(e) => setBusca(e.target.value)}
                   placeholder="Filtrar PO, NF-e, fornecedor ou CC..."
-                  className="w-full sm:w-64 rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  className="w-full sm:w-64 rounded-lg border border-slate-300 bg-[#F4F7F9]/50 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#0F3D4C]"
                 />
               </div>
 
@@ -765,8 +817,8 @@ function FinanceiroConteudo() {
                     onClick={() => setFiltroStatus(chip.id)}
                     className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
                       filtroStatus === chip.id
-                        ? "bg-blue-600 text-white"
-                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                        ? "bg-[#0F3D4C] text-white"
+                        : "bg-[#F4F7F9] text-slate-700 hover:bg-slate-200/80"
                     }`}
                   >
                     {chip.label}
@@ -775,7 +827,6 @@ function FinanceiroConteudo() {
               </div>
             </div>
 
-            {/* Tabela / Lista de alta densidade */}
             {carregando ? (
               <div className="p-10 text-center text-xs text-slate-500">
                 Sincronizando ledger financeiro com PostgreSQL...
@@ -803,17 +854,17 @@ function FinanceiroConteudo() {
                       onClick={() => setSelecionadoId(reg.id)}
                       className={`w-full text-left px-4 py-3.5 transition-colors flex items-center justify-between gap-3 cursor-pointer ${
                         ativo
-                          ? "bg-blue-50/70 border-l-4 border-l-blue-600"
-                          : "hover:bg-slate-50 border-l-4 border-l-transparent"
+                          ? "bg-[#0F3D4C]/[0.05] border-l-4 border-l-[#C2593F]"
+                          : "hover:bg-[#F4F7F9]/70 border-l-4 border-l-transparent"
                       }`}
                     >
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-xs font-bold text-slate-900">
+                          <span className="text-xs font-bold text-[#0F3D4C]">
                             {reg.numeroPO || reg.id}
                           </span>
                           {reg.numeroNfe ? (
-                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200">
+                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#0F3D4C]/10 text-[#0F3D4C] border border-[#0F3D4C]/20">
                               NF-e {reg.numeroNfe}
                             </span>
                           ) : (
@@ -847,7 +898,7 @@ function FinanceiroConteudo() {
                                   diasVenc < 0
                                     ? "text-rose-600"
                                     : diasVenc <= 7
-                                    ? "text-amber-700"
+                                    ? "text-[#C2593F]"
                                     : "text-slate-500"
                                 }`}
                               >
@@ -864,7 +915,7 @@ function FinanceiroConteudo() {
                       </div>
 
                       <div className="text-right shrink-0 space-y-0.5">
-                        <p className="text-sm font-bold text-slate-900 tabular-nums">
+                        <p className="text-sm font-bold text-[#0F3D4C] tabular-nums">
                           {formatarMoeda(reg.valorLiquidoPagar)}
                         </p>
                         <p className="text-[10px] text-slate-500 tabular-nums">
@@ -879,7 +930,7 @@ function FinanceiroConteudo() {
           </div>
 
           {/* COLUNA DIREITA (~38% -> 5 cols): PAINEL INSPETOR STICKY */}
-          <aside className="lg:col-span-5 lg:sticky lg:top-20 bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+          <aside className="lg:col-span-5 lg:sticky lg:top-20 bg-white rounded-xl border border-slate-200/90 p-5 space-y-4 shadow-2xs">
             {!itemSelecionado ? (
               <div className="py-12 text-center text-xs text-slate-500">
                 Selecione um título na tabela ao lado para inspecionar os
@@ -887,15 +938,14 @@ function FinanceiroConteudo() {
               </div>
             ) : (
               <>
-                {/* Cabeçalho do Inspetor */}
                 <div className="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-blue-700">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#C2593F]">
                       {perfil === "fornecedor"
                         ? "Extrato & Previsão de Recebimento"
                         : "Inspetor de Conciliação & Pagamento"}
                     </p>
-                    <h3 className="text-base font-bold text-slate-900 mt-0.5">
+                    <h3 className="text-base font-bold text-[#0F3D4C] mt-0.5">
                       {itemSelecionado.numeroPO || itemSelecionado.id}
                     </h3>
                     <p className="text-xs text-slate-600">
@@ -913,8 +963,8 @@ function FinanceiroConteudo() {
                 </div>
 
                 {/* Bloco 3-Way Matching */}
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2 text-xs">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <div className="bg-[#F4F7F9] border border-slate-200 rounded-xl p-3.5 space-y-2 text-xs">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#0F3D4C]">
                     3-Way Matching (PO × NF-e × Alocação)
                   </p>
 
@@ -934,7 +984,7 @@ function FinanceiroConteudo() {
                         {itemSelecionado.dataEmissaoNfe})
                       </span>
                     ) : (
-                      <span className="font-semibold text-amber-700">
+                      <span className="font-semibold text-[#C2593F]">
                         ⏳ Aguardando emissão pelo fornecedor
                       </span>
                     )}
@@ -980,19 +1030,19 @@ function FinanceiroConteudo() {
                         min={0}
                         value={retencaoEditada}
                         onChange={(e) => setRetencaoEditada(e.target.value)}
-                        className="w-28 text-right rounded-lg border border-slate-300 px-2.5 py-1 font-semibold tabular-nums"
+                        className="w-28 text-right rounded-lg border border-slate-300 px-2.5 py-1 font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0F3D4C]"
                       />
                     </div>
                   ) : (
                     <div className="flex justify-between text-slate-600">
                       <span>Retenção na Fonte:</span>
-                      <span className="font-semibold text-rose-700 tabular-nums">
+                      <span className="font-semibold text-[#C2593F] tabular-nums">
                         - {formatarMoeda(itemSelecionado.retencaoImpostos)}
                       </span>
                     </div>
                   )}
 
-                  <div className="flex justify-between text-emerald-700">
+                  <div className="flex justify-between text-[#0F3D4C]">
                     <span>Crédito Tributário Recuperável:</span>
                     <span className="font-semibold tabular-nums">
                       {formatarMoeda(itemSelecionado.creditoEstimado)}
@@ -1003,7 +1053,7 @@ function FinanceiroConteudo() {
                     <span className="font-bold text-slate-900">
                       Valor Líquido a Pagar:
                     </span>
-                    <span className="text-lg font-extrabold text-blue-700 tabular-nums">
+                    <span className="text-lg font-extrabold text-[#0F3D4C] tabular-nums">
                       {formatarMoeda(
                         temVisaoGlobal &&
                           itemSelecionado.statusFinanceiro !== "Liquidado"
@@ -1024,8 +1074,8 @@ function FinanceiroConteudo() {
 
                 {/* Dados Bancários do Favorecido */}
                 {fornecedorDoSelecionado && (
-                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] text-slate-700 space-y-0.5">
-                    <p className="font-bold text-slate-900">
+                  <div className="bg-[#F4F7F9] border border-slate-200 rounded-xl p-3 text-[11px] text-slate-700 space-y-0.5">
+                    <p className="font-bold text-[#0F3D4C]">
                       Favorecido: {fornecedorDoSelecionado.razaoSocial}
                     </p>
                     <p>PIX: {fornecedorDoSelecionado.chavePix}</p>
@@ -1033,7 +1083,7 @@ function FinanceiroConteudo() {
                   </div>
                 )}
 
-                {/* Controles de Ação (Analista/ADM vs Fornecedor) */}
+                {/* Controles de Ação */}
                 {temVisaoGlobal ? (
                   <div className="space-y-2.5 pt-1">
                     {itemSelecionado.statusFinanceiro !== "Liquidado" && (
@@ -1045,14 +1095,14 @@ function FinanceiroConteudo() {
                             onClick={() =>
                               salvarRetencaoEStatus("Aprovado p/ Pagamento")
                             }
-                            className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors cursor-pointer"
+                            className="w-full py-2.5 px-4 rounded-xl bg-[#0F3D4C] hover:bg-[#0B2E3A] text-white text-xs font-bold transition-colors cursor-pointer"
                           >
                             ✓ Aprovar Conciliação &amp; Liberar Pagamento
                           </button>
                         )}
 
-                        <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2 text-xs">
-                          <p className="text-[10px] font-bold uppercase text-slate-500">
+                        <div className="bg-[#F4F7F9] border border-slate-200 rounded-xl p-3 space-y-2 text-xs">
+                          <p className="text-[10px] font-bold uppercase text-[#0F3D4C]">
                             Executar Liquidação Bancária
                           </p>
                           <div className="grid grid-cols-2 gap-2">
@@ -1074,7 +1124,7 @@ function FinanceiroConteudo() {
                               onChange={(e) =>
                                 setDataLiquidacaoInput(e.target.value)
                               }
-                              className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
                             />
                           </div>
                           <button
@@ -1085,7 +1135,7 @@ function FinanceiroConteudo() {
                                 dataPagamento: dataLiquidacaoInput,
                               })
                             }
-                            className="w-full py-2 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold transition-colors cursor-pointer"
+                            className="w-full py-2 px-4 rounded-lg bg-[#C2593F] hover:bg-[#A94A32] text-white text-xs font-bold transition-colors cursor-pointer"
                           >
                             Registrar Liquidação ({formatarMoeda(liquidoSimulado)})
                           </button>
@@ -1110,7 +1160,7 @@ function FinanceiroConteudo() {
                     <button
                       type="button"
                       onClick={() => setComprovanteAberto(true)}
-                      className="w-full py-2 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold cursor-pointer"
+                      className="w-full py-2 px-4 rounded-xl border border-[#0F3D4C]/30 bg-white hover:bg-[#F4F7F9] text-[#0F3D4C] text-xs font-semibold cursor-pointer"
                     >
                       Emitir Comprovante PDF de Conciliação / Pagamento
                     </button>
@@ -1120,12 +1170,12 @@ function FinanceiroConteudo() {
                     {!itemSelecionado.numeroNfe ? (
                       <Link
                         href={linkOperacoes}
-                        className="block w-full text-center py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold"
+                        className="block w-full text-center py-2.5 px-4 rounded-xl bg-[#C2593F] hover:bg-[#A94A32] text-white text-xs font-bold"
                       >
                         Informar NF-e Emitida em Procurement →
                       </Link>
                     ) : (
-                      <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-950">
+                      <div className="bg-[#0F3D4C]/8 border border-[#0F3D4C]/20 rounded-xl p-3 text-xs text-[#0F3D4C]">
                         NF-e <strong>{itemSelecionado.numeroNfe}</strong>{" "}
                         registrada. Previsão de crédito em{" "}
                         <strong>
@@ -1138,7 +1188,7 @@ function FinanceiroConteudo() {
                     <button
                       type="button"
                       onClick={() => setComprovanteAberto(true)}
-                      className="w-full py-2 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold cursor-pointer"
+                      className="w-full py-2 px-4 rounded-xl border border-[#0F3D4C]/30 bg-white hover:bg-[#F4F7F9] text-[#0F3D4C] text-xs font-semibold cursor-pointer"
                     >
                       Visualizar Espelho Financeiro (PDF)
                     </button>
@@ -1154,15 +1204,15 @@ function FinanceiroConteudo() {
       {comprovanteAberto && itemSelecionado && (
         <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full overflow-hidden shadow-2xl">
-            <div className="no-print bg-slate-900 text-white px-5 py-3 flex items-center justify-between">
+            <div className="no-print bg-[#0F3D4C] text-white px-5 py-3 flex items-center justify-between">
               <span className="text-xs font-bold">
-                Comprovante Financeiro &amp; Conciliação AP
+                ATLAS • Comprovante Financeiro &amp; Conciliação AP
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-lg bg-[#C2593F] hover:bg-[#A94A32] text-xs font-bold cursor-pointer"
                 >
                   Imprimir / Salvar PDF
                 </button>
@@ -1180,24 +1230,29 @@ function FinanceiroConteudo() {
               id="comprovante-liquidacao-pdf"
               className="p-6 space-y-5 text-xs text-slate-900"
             >
-              <div className="border-b-2 border-slate-900 pb-3 flex justify-between items-start">
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-blue-700">
-                    ATLAS SUPPLY &amp; COMÉRCIO S.A. • TREASURY &amp; AP
-                  </p>
-                  <h2 className="text-lg font-extrabold mt-0.5">
-                    DEMONSTRATIVO DE CONCILIAÇÃO &amp; LIQUIDAÇÃO
-                  </h2>
-                  <p className="text-slate-500">Emitido em {agoraFormatado()}</p>
+              <div className="border-b-2 border-[#0F3D4C] pb-3 flex justify-between items-start">
+                <div className="flex items-center gap-3">
+                  <AtlasBrandMark size={38} />
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-[#C2593F]">
+                      ATLAS SUPPLY &amp; COMÉRCIO S.A. • TREASURY &amp; AP
+                    </p>
+                    <h2 className="text-lg font-extrabold text-[#0F3D4C] mt-0.5">
+                      DEMONSTRATIVO DE CONCILIAÇÃO &amp; LIQUIDAÇÃO
+                    </h2>
+                    <p className="text-slate-500">
+                      Emitido em {agoraFormatado()}
+                    </p>
+                  </div>
                 </div>
-                <span className="px-2.5 py-1 rounded border border-slate-300 font-bold">
+                <span className="px-2.5 py-1 rounded border border-[#0F3D4C]/30 text-[#0F3D4C] font-bold">
                   {itemSelecionado.statusFinanceiro.toUpperCase()}
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="border border-slate-200 rounded-lg p-3 space-y-1">
-                  <p className="text-[10px] font-bold uppercase text-slate-500">
+                  <p className="text-[10px] font-bold uppercase text-[#0F3D4C]">
                     Fornecedor Favorecido
                   </p>
                   <p className="font-bold text-sm">
@@ -1211,11 +1266,14 @@ function FinanceiroConteudo() {
                   )}
                 </div>
                 <div className="border border-slate-200 rounded-lg p-3 space-y-1">
-                  <p className="text-[10px] font-bold uppercase text-slate-500">
+                  <p className="text-[10px] font-bold uppercase text-[#0F3D4C]">
                     Referências P2P / Fiscal
                   </p>
                   <p>
-                    PO: <strong>{itemSelecionado.numeroPO || itemSelecionado.id}</strong>
+                    PO:{" "}
+                    <strong>
+                      {itemSelecionado.numeroPO || itemSelecionado.id}
+                    </strong>
                   </p>
                   <p>
                     NF-e:{" "}
@@ -1230,18 +1288,18 @@ function FinanceiroConteudo() {
                 </div>
               </div>
 
-              <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-1.5">
+              <div className="bg-[#F4F7F9] border border-slate-200 rounded-lg p-4 space-y-1.5">
                 <div className="flex justify-between">
                   <span>Valor Bruto do Título:</span>
                   <strong>{formatarMoeda(itemSelecionado.totalNf)}</strong>
                 </div>
-                <div className="flex justify-between text-rose-700">
+                <div className="flex justify-between text-[#C2593F]">
                   <span>(-) Retenções Tributárias na Fonte:</span>
                   <strong>
                     - {formatarMoeda(itemSelecionado.retencaoImpostos)}
                   </strong>
                 </div>
-                <div className="pt-2 border-t border-slate-300 flex justify-between text-sm font-extrabold">
+                <div className="pt-2 border-t border-slate-300 flex justify-between text-sm font-extrabold text-[#0F3D4C]">
                   <span>VALOR LÍQUIDO LIQUIDADO / A LIQUIDAR:</span>
                   <span>
                     {formatarMoeda(itemSelecionado.valorLiquidoPagar)}
@@ -1266,8 +1324,8 @@ export default function FinanceiroPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center text-sm text-slate-600">
-          Carregando Cockpit Financeiro — Atlas Supply &amp; Comércio...
+        <div className="min-h-screen bg-[#F4F7F9] flex items-center justify-center text-sm text-[#0F3D4C]">
+          Carregando Cockpit Financeiro Atlas...
         </div>
       }
     >
