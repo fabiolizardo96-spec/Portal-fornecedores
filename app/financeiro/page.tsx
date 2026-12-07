@@ -286,6 +286,12 @@ function badgeStatusEstilo(status: string): string {
   return "bg-slate-100 text-slate-700 border-slate-200";
 }
 
+function formatarNumeroNfe(numeroNfe?: string): string {
+  if (!numeroNfe) return "";
+  const limpo = numeroNfe.replace(/^nf-?e\s*/i, "").trim();
+  return limpo ? `NF-e ${limpo}` : "";
+}
+
 function FinanceiroConteudo() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -533,6 +539,13 @@ function FinanceiroConteudo() {
   ) {
     if (!itemSelecionado || !temVisaoGlobal) return;
 
+    if (!formatarNumeroNfe(itemSelecionado.numeroNfe)) {
+      notificar(
+        "Informe e confira a NF-e do fornecedor antes de aprovar ou liquidar o título."
+      );
+      return;
+    }
+
     const retencaoNum = Math.max(0, Number(retencaoEditada) || 0);
     const liquidoNum = Math.max(
       0,
@@ -603,7 +616,7 @@ function FinanceiroConteudo() {
 
     const linhas = registrosFiltrados.map((r) => [
       r.numeroPO || r.id,
-      r.numeroNfe || "Sem NF-e",
+      formatarNumeroNfe(r.numeroNfe) || "Sem NF-e",
       r.fornecedorNome,
       r.costCenter,
       r.itemNome,
@@ -668,6 +681,9 @@ function FinanceiroConteudo() {
         Number((itemSelecionado.totalNf - retencaoSimulada).toFixed(2))
       )
     : 0;
+  const nfeFormatadaSelecionada = itemSelecionado
+    ? formatarNumeroNfe(itemSelecionado.numeroNfe)
+    : "";
 
   return (
     <div className="min-h-screen bg-[#F4F7F9] text-slate-900 flex flex-col">
@@ -969,6 +985,7 @@ function FinanceiroConteudo() {
                 {registrosFiltrados.map((reg) => {
                   const ativo = itemSelecionado?.id === reg.id;
                   const diasVenc = diasAteVencimento(reg.dataPrevistaPagamento);
+                  const nfeFormatada = formatarNumeroNfe(reg.numeroNfe);
 
                   return (
                     <button
@@ -986,9 +1003,9 @@ function FinanceiroConteudo() {
                           <span className="text-xs font-bold text-[#0F3D4C]">
                             {reg.numeroPO || reg.id}
                           </span>
-                          {reg.numeroNfe ? (
+                          {nfeFormatada ? (
                             <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#0F3D4C]/10 text-[#0F3D4C] border border-[#0F3D4C]/20">
-                              NF-e {reg.numeroNfe}
+                              {nfeFormatada}
                             </span>
                           ) : (
                             <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-500">
@@ -1101,10 +1118,12 @@ function FinanceiroConteudo() {
 
                   <div className="flex items-center justify-between">
                     <span className="text-slate-600">2. NF-e Fornecedor:</span>
-                    {itemSelecionado.numeroNfe ? (
+                    {nfeFormatadaSelecionada ? (
                       <span className="font-semibold text-emerald-700">
-                        ✓ NF-e {itemSelecionado.numeroNfe} (
-                        {itemSelecionado.dataEmissaoNfe})
+                        ✓ {nfeFormatadaSelecionada}{" "}
+                        {itemSelecionado.dataEmissaoNfe
+                          ? `(${itemSelecionado.dataEmissaoNfe})`
+                          : ""}
                       </span>
                     ) : (
                       <span className="font-semibold text-[#C2593F]">
@@ -1211,58 +1230,79 @@ function FinanceiroConteudo() {
                   <div className="space-y-2.5 pt-1">
                     {itemSelecionado.statusFinanceiro !== "Liquidado" && (
                       <>
-                        {itemSelecionado.statusFinanceiro !==
-                          "Aprovado p/ Pagamento" && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              salvarRetencaoEStatus("Aprovado p/ Pagamento")
-                            }
-                            className="w-full py-2.5 px-4 rounded-xl bg-[#0F3D4C] hover:bg-[#0B2E3A] text-white text-xs font-bold transition-colors cursor-pointer"
-                          >
-                            ✓ Aprovar Conciliação &amp; Liberar Pagamento
-                          </button>
-                        )}
-
-                        <div className="bg-[#F4F7F9] border border-slate-200 rounded-xl p-3 space-y-2 text-xs">
-                          <p className="text-[10px] font-bold uppercase text-[#0F3D4C]">
-                            Executar Liquidação Bancária
-                          </p>
-                          <div className="grid grid-cols-2 gap-2">
-                            <select
-                              value={formaPagamentoInput}
-                              onChange={(e) =>
-                                setFormaPagamentoInput(e.target.value)
-                              }
-                              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                        {!nfeFormatadaSelecionada ? (
+                          <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-950 space-y-2">
+                            <p className="font-bold">
+                              NF-e pendente para conciliação e pagamento
+                            </p>
+                            <p className="text-[11px] text-amber-900">
+                              Registre a NF-e do fornecedor antes de aprovar a
+                              conciliação ou executar a liquidação bancária.
+                            </p>
+                            <Link
+                              href={linkOperacoes}
+                              className="inline-block text-[11px] font-bold text-[#0F3D4C] underline"
                             >
-                              <option>PIX Corporativo</option>
-                              <option>TED Bancária</option>
-                              <option>Boleto / DDA</option>
-                              <option>Câmbio / Wire Comex</option>
-                            </select>
-                            <input
-                              type="text"
-                              value={dataLiquidacaoInput}
-                              onChange={(e) =>
-                                setDataLiquidacaoInput(e.target.value)
-                              }
-                              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                            />
+                              Ir para Procurement informar NF-e →
+                            </Link>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              salvarRetencaoEStatus("Liquidado", {
-                                formaPagamento: formaPagamentoInput,
-                                dataPagamento: dataLiquidacaoInput,
-                              })
-                            }
-                            className="w-full py-2 px-4 rounded-lg bg-[#C2593F] hover:bg-[#A94A32] text-white text-xs font-bold transition-colors cursor-pointer"
-                          >
-                            Registrar Liquidação ({formatarMoeda(liquidoSimulado)})
-                          </button>
-                        </div>
+                        ) : (
+                          <>
+                            {itemSelecionado.statusFinanceiro !==
+                              "Aprovado p/ Pagamento" && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  salvarRetencaoEStatus("Aprovado p/ Pagamento")
+                                }
+                                className="w-full py-2.5 px-4 rounded-xl bg-[#0F3D4C] hover:bg-[#0B2E3A] text-white text-xs font-bold transition-colors cursor-pointer"
+                              >
+                                ✓ Aprovar Conciliação &amp; Liberar Pagamento
+                              </button>
+                            )}
+
+                            <div className="bg-[#F4F7F9] border border-slate-200 rounded-xl p-3 space-y-2 text-xs">
+                              <p className="text-[10px] font-bold uppercase text-[#0F3D4C]">
+                                Executar Liquidação Bancária
+                              </p>
+                              <div className="grid grid-cols-2 gap-2">
+                                <select
+                                  value={formaPagamentoInput}
+                                  onChange={(e) =>
+                                    setFormaPagamentoInput(e.target.value)
+                                  }
+                                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                                >
+                                  <option>PIX Corporativo</option>
+                                  <option>TED Bancária</option>
+                                  <option>Boleto / DDA</option>
+                                  <option>Câmbio / Wire Comex</option>
+                                </select>
+                                <input
+                                  type="text"
+                                  value={dataLiquidacaoInput}
+                                  onChange={(e) =>
+                                    setDataLiquidacaoInput(e.target.value)
+                                  }
+                                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                                />
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  salvarRetencaoEStatus("Liquidado", {
+                                    formaPagamento: formaPagamentoInput,
+                                    dataPagamento: dataLiquidacaoInput,
+                                  })
+                                }
+                                className="w-full py-2 px-4 rounded-lg bg-[#C2593F] hover:bg-[#A94A32] text-white text-xs font-bold transition-colors cursor-pointer"
+                              >
+                                Registrar Liquidação (
+                                {formatarMoeda(liquidoSimulado)})
+                              </button>
+                            </div>
+                          </>
+                        )}
                       </>
                     )}
 
@@ -1290,7 +1330,7 @@ function FinanceiroConteudo() {
                   </div>
                 ) : (
                   <div className="space-y-2.5 pt-1">
-                    {!itemSelecionado.numeroNfe ? (
+                    {!nfeFormatadaSelecionada ? (
                       <Link
                         href={linkOperacoes}
                         className="block w-full text-center py-2.5 px-4 rounded-xl bg-[#C2593F] hover:bg-[#A94A32] text-white text-xs font-bold"
@@ -1299,8 +1339,8 @@ function FinanceiroConteudo() {
                       </Link>
                     ) : (
                       <div className="bg-[#0F3D4C]/8 border border-[#0F3D4C]/20 rounded-xl p-3 text-xs text-[#0F3D4C]">
-                        NF-e <strong>{itemSelecionado.numeroNfe}</strong>{" "}
-                        registrada. Previsão de crédito em{" "}
+                        <strong>{nfeFormatadaSelecionada}</strong> registrada.
+                        Previsão de crédito em{" "}
                         <strong>
                           {itemSelecionado.dataPrevistaPagamento}
                         </strong>{" "}
@@ -1540,7 +1580,7 @@ function FinanceiroConteudo() {
                   <p>
                     NF-e:{" "}
                     <strong>
-                      {itemSelecionado.numeroNfe || "Aguardando emissão"}
+                      {nfeFormatadaSelecionada || "Aguardando emissão"}
                     </strong>
                   </p>
                   <p>
