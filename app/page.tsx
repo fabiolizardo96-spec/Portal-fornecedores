@@ -102,14 +102,20 @@ const PILARES = [
 export default function HomePage() {
   return (
     <div className="relative min-h-screen bg-[#F4F7F9] text-slate-900 flex flex-col">
-      {/* Fundo sutil com textura/imagem e camada clara da identidade Atlas */}
-      <div className="fixed inset-0 -z-10 pointer-events-none">
+      {/* Imagem de fundo em nível equilibrado com camada de assinatura Atlas */}
+      <div className="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
         <img
           src="/images/parceria-comercial.jpg"
           alt="Operação e cadeia de suprimentos Atlas Supply & Comércio"
-          className="w-full h-full object-cover object-center opacity-15"
+          className="w-full h-full object-cover object-center opacity-45 saturate-75"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#F4F7F9]/92 via-[#F4F7F9]/95 to-[#F4F7F9]" />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(244,247,249,0.72) 0%, rgba(244,247,249,0.82) 55%, rgba(15,61,76,0.16) 100%)",
+          }}
+        />
       </div>
 
       {/* Barra superior limpa com identidade Atlas Atlântico & Cobre */}
@@ -169,7 +175,7 @@ export default function HomePage() {
       <main className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-10 flex-1">
         {/* Hero editorial com assinatura Atlântico & Cobre */}
         <section className="max-w-3xl space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0F3D4C]/8 border border-[#0F3D4C]/20 text-[11px] font-bold uppercase tracking-wider text-[#0F3D4C]">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/90 border border-[#0F3D4C]/20 text-[11px] font-bold uppercase tracking-wider text-[#0F3D4C] shadow-2xs">
             <span className="w-2 h-2 rounded-full bg-[#C2593F]" />
             Plataforma Corporativa de Suprimentos • 20 Praças Homologadas
           </div>
@@ -181,7 +187,7 @@ export default function HomePage() {
             </span>
           </h1>
 
-          <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl">
+          <p className="text-sm sm:text-base text-slate-700 leading-relaxed max-w-2xl">
             Conectamos áreas requisitantes, mesa de compras e parceiros
             homologados em um fluxo único — e levamos toda essa inteligência
             para empresas que desejam operar suas compras com a própria base de
@@ -195,7 +201,7 @@ export default function HomePage() {
             <Link
               key={card.titulo}
               href={card.href}
-              className={`group bg-white rounded-2xl border border-slate-200/90 ${card.accentHover} p-5 flex flex-col justify-between gap-5 shadow-2xs hover:shadow-md transition-all`}
+              className={`group bg-white/95 backdrop-blur-xs rounded-2xl border border-slate-200/90 ${card.accentHover} p-5 flex flex-col justify-between gap-5 shadow-xs hover:shadow-md transition-all`}
             >
               <div className="space-y-3">
                 <span
@@ -226,11 +232,14 @@ export default function HomePage() {
         </section>
 
         {/* Faixa de pilares operacionais */}
-        <section className="bg-white rounded-2xl border border-slate-200/90 grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 shadow-2xs">
+        <section className="bg-white/95 backdrop-blur-xs rounded-2xl border border-slate-200/90 grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 shadow-xs">
           {PILARES.map((pilar, idx) => (
             <div key={pilar.titulo} className="p-4 sm:p-5 space-y-1">
               <div className="flex items-center gap-2">
-                <span className="w-1.5 h-4 rounded-full bg-[#C2593F]" style={{ opacity: idx % 2 === 0 ? 1 : 0.55 }} />
+                <span
+                  className="w-1.5 h-4 rounded-full bg-[#C2593F]"
+                  style={{ opacity: idx % 2 === 0 ? 1 : 0.55 }}
+                />
                 <p className="text-sm font-extrabold text-[#0F3D4C]">
                   {pilar.titulo}
                 </p>
@@ -242,10 +251,14 @@ export default function HomePage() {
       </main>
 
       {/* Rodapé alinhado à identidade */}
-      <footer className="bg-white border-t border-slate-200/90 py-4 px-4 sm:px-6 text-xs text-slate-500">
+      <footer className="bg-white/95 backdrop-blur-xs border-t border-slate-200/90 py-4 px-4 sm:px-6 text-xs text-slate-500">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <span>
-            © 2026 <strong className="text-[#0F3D4C]">Atlas Supply &amp; Comércio</strong> • Portal de Gestão de Fornecedores
+            © 2026{" "}
+            <strong className="text-[#0F3D4C]">
+              Atlas Supply &amp; Comércio
+            </strong>{" "}
+            • Portal de Gestão de Fornecedores
           </span>
           <div className="flex items-center gap-4 font-semibold">
             <Link href="/empresas" className="hover:text-[#0F3D4C]">
