@@ -1,8 +1,9 @@
 "use client";
 
-import React, { Suspense, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { createClient } from "../../lib/supabase/client";
 
 type AbaAcesso = "colaborador" | "fornecedor" | "cadastro";
 
@@ -105,10 +106,39 @@ const CONTEUDO_POR_ABA: Record<
   },
 };
 
+function construirDestinoOperacoes(
+  redirectTo: string | null,
+  perfilDestino: "adm" | "fornecedor",
+  emailUsuario: string
+): string {
+  const rotaBase =
+    redirectTo && redirectTo.startsWith("/") ? redirectTo : "/operacoes";
+  if (!rotaBase.startsWith("/operacoes")) {
+    return rotaBase;
+  }
+  const separador = rotaBase.includes("?") ? "&" : "?";
+  const jaTemPerfil = rotaBase.includes("perfil=");
+  const jaTemUsuario = rotaBase.includes("usuario=");
+  const paramsExtras: string[] = [];
+
+  if (!jaTemPerfil) {
+    paramsExtras.push(`perfil=${perfilDestino}`);
+  }
+  if (!jaTemUsuario) {
+    paramsExtras.push(`usuario=${encodeURIComponent(emailUsuario)}`);
+  }
+
+  return paramsExtras.length > 0
+    ? `${rotaBase}${separador}${paramsExtras.join("&")}`
+    : rotaBase;
+}
+
 function AcessoConteudo() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const tipoParam = searchParams.get("tipo");
+  const redirectToParam = searchParams.get("redirectTo");
+  const supabase = useMemo(() => createClient(), []);
 
   const abaAtiva: AbaAcesso = useMemo(() => {
     if (tipoParam === "fornecedor") return "fornecedor";
@@ -119,6 +149,7 @@ function AcessoConteudo() {
   const [email, setEmail] = useState("fabioz96@hotmail.com");
   const [senha, setSenha] = useState("123456");
   const [manterSessao, setManterSessao] = useState(true);
+  const [enviandoLogin, setEnviandoLogin] = useState(false);
 
   const [razaoSocial, setRazaoSocial] = useState("");
   const [cnpj, setCnpj] = useState("");
@@ -130,22 +161,68 @@ function AcessoConteudo() {
   const [emailCadastro, setEmailCadastro] = useState("");
   const [mensagemEnvio, setMensagemEnvio] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!supabase) return;
+
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) {
+        const perfilPadrao = abaAtiva === "fornecedor" ? "fornecedor" : "adm";
+        const usuarioSessao = data.user.email || email;
+        router.replace(
+          construirDestinoOperacoes(
+            redirectToParam,
+            perfilPadrao,
+            usuarioSessao
+          )
+        );
+      }
+    });
+  }, [supabase, redirectToParam, abaAtiva, email, router]);
+
   function selecionarAba(novaAba: AbaAcesso) {
     setMensagemEnvio(null);
-    router.push(`/acesso?tipo=${novaAba}`);
+    const params = new URLSearchParams();
+    params.set("tipo", novaAba);
+    if (redirectToParam) {
+      params.set("redirectTo", redirectToParam);
+    }
+    router.push(`/acesso?${params.toString()}`);
   }
 
-  function handleLoginSubmit(e: React.FormEvent) {
+  async function handleLoginSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (abaAtiva === "colaborador") {
-      router.push(
-        `/operacoes?perfil=adm&usuario=${encodeURIComponent(email)}`
-      );
-    } else {
-      router.push(
-        `/operacoes?perfil=fornecedor&usuario=${encodeURIComponent(email)}`
-      );
+    setMensagemEnvio(null);
+
+    if (!supabase) {
+      setMensagemEnvio("Cliente Supabase não configurado neste ambiente.");
+      return;
     }
+
+    const emailLimpo = email.trim();
+    setEnviandoLogin(true);
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: emailLimpo,
+      password: senha,
+    });
+
+    setEnviandoLogin(false);
+
+    if (error) {
+      setMensagemEnvio(`Não foi possível autenticar: ${error.message}`);
+      return;
+    }
+
+    const perfilDestino = abaAtiva === "colaborador" ? "adm" : "fornecedor";
+    const usuarioFinal = data.user?.email || emailLimpo;
+    const destino = construirDestinoOperacoes(
+      redirectToParam,
+      perfilDestino,
+      usuarioFinal
+    );
+
+    router.push(destino);
+    router.refresh();
   }
 
   function handleCadastroSubmit(e: React.FormEvent) {
@@ -354,9 +431,12 @@ function AcessoConteudo() {
 
               <button
                 type="submit"
-                className="w-full py-2.5 px-4 rounded-xl bg-[#0F3D4C] hover:bg-[#0B2E3A] text-white text-xs font-bold transition-colors cursor-pointer"
+                disabled={enviandoLogin}
+                className="w-full py-2.5 px-4 rounded-xl bg-[#0F3D4C] hover:bg-[#0B2E3A] disabled:opacity-60 text-white text-xs font-bold transition-colors cursor-pointer"
               >
-                {abaAtiva === "colaborador"
+                {enviandoLogin
+                  ? "Autenticando..."
+                  : abaAtiva === "colaborador"
                   ? "Entrar na Mesa de Compras →"
                   : "Acessar Portal do Parceiro →"}
               </button>
