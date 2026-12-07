@@ -62,13 +62,7 @@ function AtlasBrandMark({ size = 34 }: { size?: number }) {
       xmlns="http://www.w3.org/2000/svg"
       aria-label="Atlas Brand Emblem"
     >
-      <circle
-        cx="24"
-        cy="24"
-        r="17"
-        stroke="#0F3D4C"
-        strokeWidth="2.4"
-      />
+      <circle cx="24" cy="24" r="17" stroke="#0F3D4C" strokeWidth="2.4" />
       <ellipse
         cx="24"
         cy="24"
@@ -77,11 +71,7 @@ function AtlasBrandMark({ size = 34 }: { size?: number }) {
         stroke="#0F3D4C"
         strokeWidth="1.9"
       />
-      <path
-        d="M7 24H41"
-        stroke="#0F3D4C"
-        strokeWidth="1.9"
-      />
+      <path d="M7 24H41" stroke="#0F3D4C" strokeWidth="1.9" />
       <path
         d="M10.5 15.5C14.5 17.5 19.1 18.5 24 18.5C28.9 18.5 33.5 17.5 37.5 15.5"
         stroke="#0F3D4C"
@@ -180,6 +170,28 @@ function calcularRetencaoPadrao(
   return Number((totalNf * aliq).toFixed(2));
 }
 
+function normalizarStatusFinanceiro(
+  status?: string,
+  numeroNfe?: string,
+  dataPagamento?: string
+): string {
+  const limpo = (status || "").trim();
+  if (
+    limpo.toLowerCase().includes("liquid") ||
+    limpo.toLowerCase().includes("pago") ||
+    Boolean(dataPagamento)
+  ) {
+    return "Liquidado";
+  }
+  if (limpo === "Aprovado p/ Pagamento") {
+    return "Aprovado p/ Pagamento";
+  }
+  if (limpo === "Em Conferência (3-Way)" || numeroNfe) {
+    return "Em Conferência (3-Way)";
+  }
+  return "Aguardando NF-e";
+}
+
 function mapLinhaParaFinanceiro(
   row: Record<string, unknown>
 ): RegistroFinanceiro {
@@ -206,11 +218,16 @@ function mapLinhaParaFinanceiro(
     ? String(row.data_prevista_pagamento)
     : calcularDataVencimento(dataBase, prazo);
 
-  const statusBruto = row.status_financeiro
-    ? String(row.status_financeiro)
-    : row.numero_nfe
-    ? "Em Conferência (3-Way)"
-    : "Aguardando NF-e";
+  const numeroNfe = row.numero_nfe ? String(row.numero_nfe) : undefined;
+  const dataPagamento = row.data_pagamento
+    ? String(row.data_pagamento)
+    : undefined;
+
+  const statusNormalizado = normalizarStatusFinanceiro(
+    row.status_financeiro ? String(row.status_financeiro) : undefined,
+    numeroNfe,
+    dataPagamento
+  );
 
   return {
     id: String(row.id),
@@ -237,7 +254,7 @@ function mapLinhaParaFinanceiro(
     numeroPO: row.numero_po ? String(row.numero_po) : undefined,
     poEmitidaEm: row.po_emitida_em ? String(row.po_emitida_em) : undefined,
     aprovadoPor: row.aprovado_por ? String(row.aprovado_por) : undefined,
-    numeroNfe: row.numero_nfe ? String(row.numero_nfe) : undefined,
+    numeroNfe,
     chaveAcessoNfe: row.chave_acesso_nfe
       ? String(row.chave_acesso_nfe)
       : undefined,
@@ -247,11 +264,11 @@ function mapLinhaParaFinanceiro(
     dataPrevistaPagamento: dataPrevista,
     retencaoImpostos: retencaoDb,
     valorLiquidoPagar: liquidoDb,
-    statusFinanceiro: statusBruto,
+    statusFinanceiro: statusNormalizado,
     formaPagamento: row.forma_pagamento
       ? String(row.forma_pagamento)
       : undefined,
-    dataPagamento: row.data_pagamento ? String(row.data_pagamento) : undefined,
+    dataPagamento,
     criadoEm: String(row.criado_em || ""),
   };
 }
@@ -471,6 +488,33 @@ function FinanceiroConteudo() {
     };
   }, [registros, perfil, fornecedorPadraoPortal.id]);
 
+  const spendPorFornecedor = useMemo(() => {
+    const mapa = new Map<
+      string,
+      { fornecedor: string; bruto: number; liquido: number; qtd: number }
+    >();
+
+    registrosFiltrados.forEach((r) => {
+      const atual = mapa.get(r.fornecedorNome) || {
+        fornecedor: r.fornecedorNome,
+        bruto: 0,
+        liquido: 0,
+        qtd: 0,
+      };
+      atual.bruto += r.totalNf;
+      atual.liquido += r.valorLiquidoPagar;
+      atual.qtd += 1;
+      mapa.set(r.fornecedorNome, atual);
+    });
+
+    return Array.from(mapa.values()).sort((a, b) => b.liquido - a.liquido);
+  }, [registrosFiltrados]);
+
+  const maiorLiquidoFornecedor = useMemo(() => {
+    if (spendPorFornecedor.length === 0) return 1;
+    return Math.max(...spendPorFornecedor.map((item) => item.liquido), 1);
+  }, [spendPorFornecedor]);
+
   const fornecedorDoSelecionado = useMemo(() => {
     if (!itemSelecionado) return null;
     return (
@@ -541,9 +585,88 @@ function FinanceiroConteudo() {
     );
   }
 
+  function exportarCsvFinanceiro() {
+    const cabecalhos = [
+      "PO",
+      "NF-e",
+      "Fornecedor",
+      "Centro de Custo",
+      "Item",
+      "Prazo",
+      "Vencimento Previsto",
+      "Valor Bruto",
+      "Retencao Impostos",
+      "Credito Estimado",
+      "Valor Liquido",
+      "Status Financeiro",
+    ];
+
+    const linhas = registrosFiltrados.map((r) => [
+      r.numeroPO || r.id,
+      r.numeroNfe || "Sem NF-e",
+      r.fornecedorNome,
+      r.costCenter,
+      r.itemNome,
+      r.prazoPagamento,
+      r.dataPrevistaPagamento || "",
+      r.totalNf.toFixed(2).replace(".", ","),
+      r.retencaoImpostos.toFixed(2).replace(".", ","),
+      r.creditoEstimado.toFixed(2).replace(".", ","),
+      r.valorLiquidoPagar.toFixed(2).replace(".", ","),
+      r.statusFinanceiro,
+    ]);
+
+    const conteudo = [cabecalhos, ...linhas]
+      .map((linha) =>
+        linha
+          .map((campo) => `"${String(campo).replace(/"/g, '""')}"`)
+          .join(";")
+      )
+      .join("\n");
+
+    const blob = new Blob(["\uFEFF" + conteudo], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `atlas-tesouraria-ledger-${hojeDataBr().replace(
+      /\//g,
+      "-"
+    )}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    notificar("Exportação CSV gerada com os títulos filtrados do Ledger.");
+  }
+
+  function exportarJsonFinanceiro() {
+    const payload = {
+      geradoEm: agoraFormatado(),
+      perfil,
+      metricas,
+      titulos: registrosFiltrados,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `atlas-tesouraria-analitico-${hojeDataBr().replace(
+      /\//g,
+      "-"
+    )}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    notificar("Snapshot analítico JSON exportado com sucesso.");
+  }
+
   const retencaoSimulada = Math.max(0, Number(retencaoEditada) || 0);
   const liquidoSimulado = itemSelecionado
-    ? Math.max(0, Number((itemSelecionado.totalNf - retencaoSimulada).toFixed(2)))
+    ? Math.max(
+        0,
+        Number((itemSelecionado.totalNf - retencaoSimulada).toFixed(2))
+      )
     : 0;
 
   return (
@@ -1197,6 +1320,145 @@ function FinanceiroConteudo() {
               </>
             )}
           </aside>
+        </section>
+
+        {/* ==================== SEÇÃO ANALÍTICA INFERIOR & EXPORTAÇÃO ==================== */}
+        <section className="bg-white rounded-xl border border-slate-200/90 p-5 space-y-5 shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3.5">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#C2593F]">
+                Analytics &amp; Inteligência de Tesouraria
+              </p>
+              <h2 className="text-sm sm:text-base font-bold text-[#0F3D4C]">
+                Concentração por Fornecedor, Etapas &amp; Exportação de Dados
+              </h2>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={exportarCsvFinanceiro}
+                className="px-3.5 py-1.5 rounded-lg bg-[#0F3D4C] hover:bg-[#0B2E3A] text-white text-xs font-bold transition-colors cursor-pointer"
+              >
+                ↓ Exportar CSV (Excel)
+              </button>
+              <button
+                type="button"
+                onClick={exportarJsonFinanceiro}
+                className="px-3.5 py-1.5 rounded-lg border border-[#0F3D4C]/30 bg-[#F4F7F9] hover:bg-slate-200/70 text-[#0F3D4C] text-xs font-semibold transition-colors cursor-pointer"
+              >
+                ↓ Exportar JSON
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Gráfico 1: Valor Líquido por Fornecedor */}
+            <div className="lg:col-span-7 space-y-3">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-[#0F3D4C]">
+                  Exposição Líquida por Fornecedor (Filtro Atual)
+                </span>
+                <span className="text-[11px] text-slate-500">
+                  {spendPorFornecedor.length} parceiros
+                </span>
+              </div>
+
+              {spendPorFornecedor.length === 0 ? (
+                <p className="text-xs text-slate-500 py-6">
+                  Sem dados suficientes para exibir o gráfico neste filtro.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {spendPorFornecedor.map((entry, index) => {
+                    const larguraPct = Math.max(
+                      6,
+                      Math.round(
+                        (entry.liquido / maiorLiquidoFornecedor) * 100
+                      )
+                    );
+                    const corBarra =
+                      index % 2 === 0 ? "bg-[#0F3D4C]" : "bg-[#C2593F]";
+
+                    return (
+                      <div key={entry.fornecedor} className="space-y-1">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-slate-800 truncate">
+                            {entry.fornecedor}{" "}
+                            <span className="text-[11px] font-normal text-slate-500">
+                              ({entry.qtd}{" "}
+                              {entry.qtd === 1 ? "título" : "títulos"})
+                            </span>
+                          </span>
+                          <span className="font-bold text-[#0F3D4C] tabular-nums shrink-0">
+                            {formatarMoeda(entry.liquido)}
+                          </span>
+                        </div>
+                        <div className="w-full h-2.5 bg-[#F4F7F9] rounded-full overflow-hidden">
+                          <div
+                            className={`h-full ${corBarra} rounded-full transition-all`}
+                            style={{ width: `${larguraPct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Gráfico 2: Distribuição por Status da Fila */}
+            <div className="lg:col-span-5 bg-[#F4F7F9] border border-slate-200 rounded-xl p-4 space-y-3">
+              <p className="text-xs font-bold text-[#0F3D4C]">
+                Distribuição de Títulos por Etapa Financeira
+              </p>
+
+              {[
+                {
+                  rotulo: "Aguardando NF-e",
+                  qtd: metricas.qtdAguardandoNfe,
+                  cor: "bg-slate-600",
+                },
+                {
+                  rotulo: "Em Conferência (3-Way)",
+                  qtd: metricas.qtd3Way,
+                  cor: "bg-[#C2593F]",
+                },
+                {
+                  rotulo: "Aprovado p/ Pagamento",
+                  qtd: metricas.qtdAprovados,
+                  cor: "bg-[#0F3D4C]",
+                },
+                {
+                  rotulo: "Liquidado",
+                  qtd: metricas.qtdLiquidados,
+                  cor: "bg-emerald-600",
+                },
+              ].map((estagio) => {
+                const totalQtd = Math.max(registrosFiltrados.length, 1);
+                const pct = Math.round((estagio.qtd / totalQtd) * 100);
+
+                return (
+                  <div key={estagio.rotulo} className="space-y-1 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-slate-700 font-medium">
+                        {estagio.rotulo}
+                      </span>
+                      <span className="font-bold text-slate-900 tabular-nums">
+                        {estagio.qtd} ({pct}%)
+                      </span>
+                    </div>
+                    <div className="w-full h-2 bg-white rounded-full overflow-hidden border border-slate-200/70">
+                      <div
+                        className={`h-full ${estagio.cor} rounded-full`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </section>
       </main>
 
