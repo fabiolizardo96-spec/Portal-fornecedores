@@ -10,13 +10,14 @@ import {
 import { createClient } from "../../lib/supabase/client";
 
 type PerfilFinanceiro = "adm" | "colaborador" | "fornecedor";
-type StatusFinanceiro =
+type FiltroStatusFinanceiro =
+  | "Todos"
   | "Aguardando NF-e"
   | "Em Conferência (3-Way)"
-  | "Aprovado Financeiro"
-  | "Pago / Liquidado";
+  | "Aprovado p/ Pagamento"
+  | "Liquidado";
 
-interface OrcamentoFinanceiro {
+interface RegistroFinanceiro {
   id: string;
   fornecedorId: string;
   fornecedorNome: string;
@@ -38,16 +39,17 @@ interface OrcamentoFinanceiro {
   numeroRequisicao?: string;
   numeroPO?: string;
   poEmitidaEm?: string;
-  criadoEm: string;
-  statusFinanceiro: StatusFinanceiro;
-  numeroNfe: string;
-  dataEmissaoNfe: string;
-  dataPrevistaPagamento: string;
-  dataPagamentoRealizado: string;
+  aprovadoPor?: string;
+  numeroNfe?: string;
+  chaveAcessoNfe?: string;
+  dataEmissaoNfe?: string;
+  dataPrevistaPagamento?: string;
   retencaoImpostos: number;
   valorLiquidoPagar: number;
-  metodoPagamento: string;
-  aprovadoFinanceiroPor: string;
+  statusFinanceiro: string;
+  formaPagamento?: string;
+  dataPagamento?: string;
+  criadoEm: string;
 }
 
 function formatarMoeda(valor: number): string {
@@ -57,11 +59,21 @@ function formatarMoeda(valor: number): string {
   });
 }
 
-function formatarDataBr(data: Date): string {
-  return data.toLocaleDateString("pt-BR", {
+function hojeDataBr(): string {
+  return new Date().toLocaleDateString("pt-BR", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
+  });
+}
+
+function agoraFormatado(): string {
+  return new Date().toLocaleString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 }
 
@@ -88,16 +100,28 @@ function extrairDiasPrazo(prazo: string): number {
 function calcularDataVencimento(dataBaseStr: string, prazo: string): string {
   const base = parseDataBr(dataBaseStr) || new Date();
   const dias = extrairDiasPrazo(prazo);
-  const vencimento = new Date(base);
-  vencimento.setDate(vencimento.getDate() + dias);
-  return formatarDataBr(vencimento);
+  const venc = new Date(base);
+  venc.setDate(venc.getDate() + dias);
+  return venc.toLocaleDateString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}
+
+function diasAteVencimento(dataStr?: string): number | null {
+  const alvo = parseDataBr(dataStr);
+  if (!alvo) return null;
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  alvo.setHours(0, 0, 0, 0);
+  return Math.round((alvo.getTime() - hoje.getTime()) / (1000 * 60 * 60 * 24));
 }
 
 function calcularRetencaoPadrao(
   totalNf: number,
   fornecedor?: Fornecedor
 ): number {
-  // Retenção padrão B2B (IRRF 1.5% + CSRF 4.65% = 6.15% sobre serviços/contratos quando aplicável, ou 1.5% base)
   const aliq =
     fornecedor?.regimeTributario === "Lucro Real"
       ? 0.0465
@@ -108,45 +132,50 @@ function calcularRetencaoPadrao(
 }
 
 function mapLinhaParaFinanceiro(
-  row: Record<string, unknown>,
-  fornecedores: Fornecedor[]
-): OrcamentoFinanceiro {
-  const fornecedorId = String(row.fornecedor_id);
-  const forn = fornecedores.find((f) => f.id === fornecedorId);
+  row: Record<string, unknown>
+): RegistroFinanceiro {
+  const forn = FORNECEDORES_20_CIDADES.find(
+    (f) => f.id === String(row.fornecedor_id)
+  );
   const totalNf = Number(row.total_nf || 0);
-  const prazoPagamento = String(row.prazo_pagamento || "Net 30 (30d)");
-  const dataBase =
-    (row.data_emissao_nfe ? String(row.data_emissao_nfe) : null) ||
-    (row.po_emitida_em ? String(row.po_emitida_em) : null) ||
-    String(row.criado_em || formatarDataBr(new Date()));
-
-  const retencaoSalva =
+  const retencaoDb =
     row.retencao_impostos !== null && row.retencao_impostos !== undefined
       ? Number(row.retencao_impostos)
       : calcularRetencaoPadrao(totalNf, forn);
-
-  const liquidoSalvo =
+  const liquidoDb =
     row.valor_liquido_pagar !== null && row.valor_liquido_pagar !== undefined
       ? Number(row.valor_liquido_pagar)
-      : Math.max(0, totalNf - retencaoSalva);
+      : Math.max(0, Number((totalNf - retencaoDb).toFixed(2)));
 
-  const previstaSalva = row.data_prevista_pagamento
+  const prazo = String(row.prazo_pagamento || "Net 30 (30d)");
+  const dataBase =
+    (row.data_emissao_nfe ? String(row.data_emissao_nfe) : null) ||
+    (row.po_emitida_em ? String(row.po_emitida_em) : null) ||
+    String(row.criado_em || hojeDataBr());
+
+  const dataPrevista = row.data_prevista_pagamento
     ? String(row.data_prevista_pagamento)
-    : calcularDataVencimento(dataBase, prazoPagamento);
+    : calcularDataVencimento(dataBase, prazo);
+
+  const statusBruto = row.status_financeiro
+    ? String(row.status_financeiro)
+    : row.numero_nfe
+    ? "Em Conferência (3-Way)"
+    : "Aguardando NF-e";
 
   return {
     id: String(row.id),
-    fornecedorId,
+    fornecedorId: String(row.fornecedor_id),
     fornecedorNome: String(row.fornecedor_nome),
-    areaSolicitante: String(row.area_solicitante),
-    requisitanteNome: String(row.requisitante_nome),
-    costCenter: String(row.cost_center),
-    spendCategory: String(row.spend_category),
-    itemNome: String(row.item_nome),
-    ncm: String(row.ncm),
+    areaSolicitante: String(row.area_solicitante || ""),
+    requisitanteNome: String(row.requisitante_nome || ""),
+    costCenter: String(row.cost_center || ""),
+    spendCategory: String(row.spend_category || ""),
+    itemNome: String(row.item_nome || ""),
+    ncm: String(row.ncm || ""),
     quantidade: Number(row.quantidade || 1),
     modalidade: String(row.modalidade || ""),
-    prazoPagamento,
+    prazoPagamento: prazo,
     subtotal: Number(row.subtotal || 0),
     cargaTributaria: Number(row.carga_tributaria || 0),
     creditoEstimado: Number(row.credito_estimado || 0),
@@ -158,25 +187,37 @@ function mapLinhaParaFinanceiro(
       : undefined,
     numeroPO: row.numero_po ? String(row.numero_po) : undefined,
     poEmitidaEm: row.po_emitida_em ? String(row.po_emitida_em) : undefined,
-    criadoEm: String(row.criado_em || ""),
-    statusFinanceiro: (row.status_financeiro as StatusFinanceiro) || "Aguardando NF-e",
-    numeroNfe: row.numero_nfe ? String(row.numero_nfe) : "",
+    aprovadoPor: row.aprovado_por ? String(row.aprovado_por) : undefined,
+    numeroNfe: row.numero_nfe ? String(row.numero_nfe) : undefined,
+    chaveAcessoNfe: row.chave_acesso_nfe
+      ? String(row.chave_acesso_nfe)
+      : undefined,
     dataEmissaoNfe: row.data_emissao_nfe
       ? String(row.data_emissao_nfe)
-      : dataBase.split(",")[0].trim(),
-    dataPrevistaPagamento: previstaSalva,
-    dataPagamentoRealizado: row.data_pagamento_realizado
-      ? String(row.data_pagamento_realizado)
-      : "",
-    retencaoImpostos: retencaoSalva,
-    valorLiquidoPagar: liquidoSalvo,
-    metodoPagamento: row.metodo_pagamento
-      ? String(row.metodo_pagamento)
-      : "PIX Corporativo",
-    aprovadoFinanceiroPor: row.aprovado_financeiro_por
-      ? String(row.aprovado_financeiro_por)
-      : "",
+      : undefined,
+    dataPrevistaPagamento: dataPrevista,
+    retencaoImpostos: retencaoDb,
+    valorLiquidoPagar: liquidoDb,
+    statusFinanceiro: statusBruto,
+    formaPagamento: row.forma_pagamento
+      ? String(row.forma_pagamento)
+      : undefined,
+    dataPagamento: row.data_pagamento ? String(row.data_pagamento) : undefined,
+    criadoEm: String(row.criado_em || ""),
   };
+}
+
+function badgeStatusEstilo(status: string): string {
+  if (status === "Liquidado") {
+    return "bg-emerald-50 text-emerald-800 border-emerald-200";
+  }
+  if (status === "Aprovado p/ Pagamento") {
+    return "bg-blue-50 text-blue-800 border-blue-200";
+  }
+  if (status === "Em Conferência (3-Way)") {
+    return "bg-amber-50 text-amber-800 border-amber-200";
+  }
+  return "bg-slate-100 text-slate-700 border-slate-200";
 }
 
 function FinanceiroConteudo() {
@@ -193,34 +234,35 @@ function FinanceiroConteudo() {
       ? "fornecedor"
       : "colaborador";
 
+  const temVisaoGlobal = perfil === "adm" || perfil === "colaborador";
+
   const usuarioExibido =
     usuarioParam ||
     (perfil === "adm"
       ? "fabioz96@hotmail.com"
       : perfil === "colaborador"
-      ? "financeiro.ap@atlassupply.com.br"
+      ? "tesouraria@atlassupply.com.br"
       : "mariana.costa@packsul.com.br");
 
-  const temVisaoInterna = perfil === "adm" || perfil === "colaborador";
+  const linkOperacoes = `/operacoes?perfil=${perfil}&usuario=${encodeURIComponent(
+    usuarioExibido
+  )}`;
 
-  const [registros, setRegistros] = useState<OrcamentoFinanceiro[]>([]);
+  const [registros, setRegistros] = useState<RegistroFinanceiro[]>([]);
   const [carregando, setCarregando] = useState<boolean>(true);
+  const [busca, setBusca] = useState<string>("");
+  const [filtroStatus, setFiltroStatus] =
+    useState<FiltroStatusFinanceiro>("Todos");
+  const [selecionadoId, setSelecionadoId] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
-  const [filtroStatus, setFiltroStatus] = useState<string>("TODOS");
-  const [fornecedorFiltroId, setFornecedorFiltroId] = useState<string>("TODOS");
 
-  // Modal de Conferência Fiscal, Retenção e Pagamento
-  const [tituloEdicao, setTituloEdicao] = useState<OrcamentoFinanceiro | null>(
-    null
-  );
-  const [formNfe, setFormNfe] = useState("");
-  const [formDataNfe, setFormDataNfe] = useState("");
-  const [formRetencao, setFormRetencao] = useState<number>(0);
-  const [formMetodo, setFormMetodo] = useState("PIX Corporativo");
-
-  // Modal de Comprovante / Borderô PDF
-  const [comprovantePdf, setComprovantePdf] =
-    useState<OrcamentoFinanceiro | null>(null);
+  // Inputs do painel inspetor (coluna direita)
+  const [retencaoEditada, setRetencaoEditada] = useState<string>("0");
+  const [formaPagamentoInput, setFormaPagamentoInput] =
+    useState<string>("PIX Corporativo");
+  const [dataLiquidacaoInput, setDataLiquidacaoInput] =
+    useState<string>(hojeDataBr());
+  const [comprovanteAberto, setComprovanteAberto] = useState<boolean>(false);
 
   function notificar(msg: string) {
     setAviso(msg);
@@ -228,7 +270,7 @@ function FinanceiroConteudo() {
   }
 
   useEffect(() => {
-    async function carregar() {
+    async function carregarFinanceiro() {
       if (!supabase) {
         setCarregando(false);
         return;
@@ -243,23 +285,23 @@ function FinanceiroConteudo() {
         notificar(`Erro ao carregar títulos financeiros: ${error.message}`);
       } else if (data) {
         const mapeados = data
-          .map((r) =>
-            mapLinhaParaFinanceiro(
-              r as Record<string, unknown>,
-              FORNECEDORES_20_CIDADES
-            )
-          )
+          .map((r) => mapLinhaParaFinanceiro(r as Record<string, unknown>))
           .filter(
-            (item) =>
-              item.etapaFluxo === "PO Emitida (Aprovado)" ||
-              item.etapaFluxo === "Em Aprovacao (REQ)"
+            (r) =>
+              r.etapaFluxo === "PO Emitida (Aprovado)" ||
+              Boolean(r.numeroPO) ||
+              Boolean(r.numeroNfe)
           );
         setRegistros(mapeados);
+        if (mapeados.length > 0) {
+          setSelecionadoId(mapeados[0].id);
+        }
       }
+
       setCarregando(false);
     }
 
-    carregar();
+    carregarFinanceiro();
   }, [supabase]);
 
   function alternarPerfil(novoPerfil: PerfilFinanceiro) {
@@ -267,279 +309,215 @@ function FinanceiroConteudo() {
       novoPerfil === "adm"
         ? "fabioz96@hotmail.com"
         : novoPerfil === "colaborador"
-        ? "financeiro.ap@atlassupply.com.br"
+        ? "tesouraria@atlassupply.com.br"
         : "mariana.costa@packsul.com.br";
     router.push(
       `/financeiro?perfil=${novoPerfil}&usuario=${encodeURIComponent(email)}`
     );
   }
 
-  const fornecedorPortal = FORNECEDORES_20_CIDADES[0];
+  const fornecedorPadraoPortal = FORNECEDORES_20_CIDADES[0];
 
-  const titulosVisiveis = useMemo(() => {
-    const base =
+  const registrosFiltrados = useMemo(() => {
+    const porPerfil =
       perfil === "fornecedor"
-        ? registros.filter((r) => r.fornecedorId === fornecedorPortal.id)
-        : fornecedorFiltroId === "TODOS"
-        ? registros
-        : registros.filter((r) => r.fornecedorId === fornecedorFiltroId);
-
-    if (filtroStatus === "TODOS") return base;
-    return base.filter((r) => r.statusFinanceiro === filtroStatus);
-  }, [registros, perfil, fornecedorPortal.id, fornecedorFiltroId, filtroStatus]);
-
-  // Indicadores Analíticos do Dashboard
-  const kpis = useMemo(() => {
-    const base =
-      perfil === "fornecedor"
-        ? registros.filter((r) => r.fornecedorId === fornecedorPortal.id)
+        ? registros.filter((r) => r.fornecedorId === fornecedorPadraoPortal.id)
         : registros;
 
-    const totalBruto = base.reduce((acc, r) => acc + r.totalNf, 0);
-    const totalRetencoes = base.reduce((acc, r) => acc + r.retencaoImpostos, 0);
-    const totalCreditosFiscais = base.reduce(
-      (acc, r) => acc + r.creditoEstimado,
-      0
+    return porPerfil.filter((r) => {
+      const bateStatus =
+        filtroStatus === "Todos" || r.statusFinanceiro === filtroStatus;
+      const termo = busca.trim().toLowerCase();
+      const bateBusca =
+        !termo ||
+        r.fornecedorNome.toLowerCase().includes(termo) ||
+        (r.numeroPO && r.numeroPO.toLowerCase().includes(termo)) ||
+        (r.numeroNfe && r.numeroNfe.toLowerCase().includes(termo)) ||
+        r.itemNome.toLowerCase().includes(termo) ||
+        r.costCenter.toLowerCase().includes(termo);
+      return bateStatus && bateBusca;
+    });
+  }, [registros, perfil, fornecedorPadraoPortal.id, filtroStatus, busca]);
+
+  const itemSelecionado = useMemo(() => {
+    if (registrosFiltrados.length === 0) return null;
+    return (
+      registrosFiltrados.find((r) => r.id === selecionadoId) ||
+      registrosFiltrados[0]
     );
-    const totalPago = base
-      .filter((r) => r.statusFinanceiro === "Pago / Liquidado")
+  }, [registrosFiltrados, selecionadoId]);
+
+  useEffect(() => {
+    if (itemSelecionado) {
+      setRetencaoEditada(itemSelecionado.retencaoImpostos.toFixed(2));
+      setFormaPagamentoInput(
+        itemSelecionado.formaPagamento || "PIX Corporativo"
+      );
+      setDataLiquidacaoInput(itemSelecionado.dataPagamento || hojeDataBr());
+    }
+  }, [itemSelecionado]);
+
+  const metricas = useMemo(() => {
+    const base =
+      perfil === "fornecedor"
+        ? registros.filter((r) => r.fornecedorId === fornecedorPadraoPortal.id)
+        : registros;
+
+    const totalComprometido = base.reduce((acc, r) => acc + r.totalNf, 0);
+    const totalLiquidado = base
+      .filter((r) => r.statusFinanceiro === "Liquidado")
       .reduce((acc, r) => acc + r.valorLiquidoPagar, 0);
-    const totalAPagar = base
-      .filter((r) => r.statusFinanceiro !== "Pago / Liquidado")
+    const totalAberto = base
+      .filter((r) => r.statusFinanceiro !== "Liquidado")
       .reduce((acc, r) => acc + r.valorLiquidoPagar, 0);
 
-    // Próximo pagamento agendado/previsto (para destaque no Portal do Fornecedor e Tesouraria)
-    const pendentesOrdenados = base
-      .filter((r) => r.statusFinanceiro !== "Pago / Liquidado")
-      .sort((a, b) => {
-        const da = parseDataBr(a.dataPrevistaPagamento)?.getTime() || 0;
-        const db = parseDataBr(b.dataPrevistaPagamento)?.getTime() || 0;
-        return da - db;
-      });
+    const percentualLiquidado =
+      totalComprometido > 0
+        ? Math.min(100, Math.round((totalLiquidado / totalComprometido) * 100))
+        : 0;
 
-    const proximoPagamento = pendentesOrdenados[0] || null;
-
-    // Aging / Cronograma de desembolso
-    const hoje = new Date();
-    hoje.setHours(0, 0, 0, 0);
-
-    const aging = {
-      vencidoOuHoje: 0,
-      ate7Dias: 0,
-      de8a15Dias: 0,
-      acima15Dias: 0,
-    };
+    let venc7d = 0;
+    let venc15d = 0;
+    let venc30mais = 0;
 
     base
-      .filter((r) => r.statusFinanceiro !== "Pago / Liquidado")
+      .filter((r) => r.statusFinanceiro !== "Liquidado")
       .forEach((r) => {
-        const dt = parseDataBr(r.dataPrevistaPagamento);
-        if (!dt) {
-          aging.acima15Dias += r.valorLiquidoPagar;
-          return;
+        const dias = diasAteVencimento(r.dataPrevistaPagamento);
+        if (dias === null || dias <= 7) {
+          venc7d += r.valorLiquidoPagar;
+        } else if (dias <= 15) {
+          venc15d += r.valorLiquidoPagar;
+        } else {
+          venc30mais += r.valorLiquidoPagar;
         }
-        const diffDias = Math.round(
-          (dt.getTime() - hoje.getTime()) / (1000 * 60 * 60 * 24)
-        );
-        if (diffDias <= 0) aging.vencidoOuHoje += r.valorLiquidoPagar;
-        else if (diffDias <= 7) aging.ate7Dias += r.valorLiquidoPagar;
-        else if (diffDias <= 15) aging.de8a15Dias += r.valorLiquidoPagar;
-        else aging.acima15Dias += r.valorLiquidoPagar;
       });
 
-    // Agrupamento por Centro de Custo
-    const mapaCC: Record<string, number> = {};
-    base.forEach((r) => {
-      mapaCC[r.costCenter] = (mapaCC[r.costCenter] || 0) + r.valorLiquidoPagar;
-    });
-    const porCostCenter = Object.entries(mapaCC)
-      .map(([nome, valor]) => ({ nome, valor }))
-      .sort((a, b) => b.valor - a.valor)
-      .slice(0, 5);
+    const totalRetencoes = base.reduce(
+      (acc, r) => acc + r.retencaoImpostos,
+      0
+    );
+    const totalCreditos = base.reduce((acc, r) => acc + r.creditoEstimado, 0);
 
     return {
-      totalBruto,
+      totalComprometido,
+      totalLiquidado,
+      totalAberto,
+      percentualLiquidado,
+      venc7d,
+      venc15d,
+      venc30mais,
       totalRetencoes,
-      totalCreditosFiscais,
-      totalPago,
-      totalAPagar,
-      proximoPagamento,
-      aging,
-      porCostCenter,
+      totalCreditos,
+      qtdAguardandoNfe: base.filter(
+        (r) => r.statusFinanceiro === "Aguardando NF-e"
+      ).length,
+      qtd3Way: base.filter(
+        (r) => r.statusFinanceiro === "Em Conferência (3-Way)"
+      ).length,
+      qtdAprovados: base.filter(
+        (r) => r.statusFinanceiro === "Aprovado p/ Pagamento"
+      ).length,
+      qtdLiquidados: base.filter((r) => r.statusFinanceiro === "Liquidado")
+        .length,
     };
-  }, [registros, perfil, fornecedorPortal.id]);
+  }, [registros, perfil, fornecedorPadraoPortal.id]);
 
-  function abrirConferencia(titulo: OrcamentoFinanceiro) {
-    setTituloEdicao(titulo);
-    setFormNfe(titulo.numeroNfe || `NF-e ${Math.floor(100000 + Math.random() * 900000)}`);
-    setFormDataNfe(titulo.dataEmissaoNfe || formatarDataBr(new Date()));
-    setFormRetencao(titulo.retencaoImpostos);
-    setFormMetodo(titulo.metodoPagamento || "PIX Corporativo");
-  }
-
-  async function salvarConferenciaFiscal(e: React.FormEvent) {
-    e.preventDefault();
-    if (!tituloEdicao) return;
-
-    const novaDataPrevista = calcularDataVencimento(
-      formDataNfe,
-      tituloEdicao.prazoPagamento
+  const fornecedorDoSelecionado = useMemo(() => {
+    if (!itemSelecionado) return null;
+    return (
+      FORNECEDORES_20_CIDADES.find(
+        (f) => f.id === itemSelecionado.fornecedorId
+      ) || null
     );
-    const novoLiquido = Math.max(
+  }, [itemSelecionado]);
+
+  async function salvarRetencaoEStatus(
+    novoStatus: string,
+    extraCampos?: {
+      formaPagamento?: string;
+      dataPagamento?: string;
+    }
+  ) {
+    if (!itemSelecionado || !temVisaoGlobal) return;
+
+    const retencaoNum = Math.max(0, Number(retencaoEditada) || 0);
+    const liquidoNum = Math.max(
       0,
-      Number((tituloEdicao.totalNf - Number(formRetencao || 0)).toFixed(2))
+      Number((itemSelecionado.totalNf - retencaoNum).toFixed(2))
     );
 
-    const novoStatus: StatusFinanceiro =
-      tituloEdicao.statusFinanceiro === "Aguardando NF-e"
-        ? "Em Conferência (3-Way)"
-        : tituloEdicao.statusFinanceiro;
-
     if (supabase) {
+      const payload: Record<string, unknown> = {
+        retencao_impostos: retencaoNum,
+        valor_liquido_pagar: liquidoNum,
+        status_financeiro: novoStatus,
+      };
+      if (extraCampos?.formaPagamento) {
+        payload.forma_pagamento = extraCampos.formaPagamento;
+      }
+      if (extraCampos?.dataPagamento) {
+        payload.data_pagamento = extraCampos.dataPagamento;
+      }
+
       const { error } = await supabase
         .from("orcamentos_p2p")
-        .update({
-          numero_nfe: formNfe.trim(),
-          data_emissao_nfe: formDataNfe.trim(),
-          data_prevista_pagamento: novaDataPrevista,
-          retencao_impostos: Number(formRetencao || 0),
-          valor_liquido_pagar: novoLiquido,
-          metodo_pagamento: formMetodo,
-          status_financeiro: novoStatus,
-        })
-        .eq("id", tituloEdicao.id);
+        .update(payload)
+        .eq("id", itemSelecionado.id);
 
       if (error) {
-        notificar(`Erro ao atualizar título fiscal: ${error.message}`);
+        notificar(`Erro ao atualizar título no Supabase: ${error.message}`);
         return;
       }
     }
 
     setRegistros((prev) =>
-      prev.map((item) =>
-        item.id === tituloEdicao.id
+      prev.map((r) =>
+        r.id === itemSelecionado.id
           ? {
-              ...item,
-              numeroNfe: formNfe.trim(),
-              dataEmissaoNfe: formDataNfe.trim(),
-              dataPrevistaPagamento: novaDataPrevista,
-              retencaoImpostos: Number(formRetencao || 0),
-              valorLiquidoPagar: novoLiquido,
-              metodoPagamento: formMetodo,
+              ...r,
+              retencaoImpostos: retencaoNum,
+              valorLiquidoPagar: liquidoNum,
               statusFinanceiro: novoStatus,
+              formaPagamento: extraCampos?.formaPagamento || r.formaPagamento,
+              dataPagamento: extraCampos?.dataPagamento || r.dataPagamento,
             }
-          : item
+          : r
       )
     );
 
     notificar(
-      `3-Way Matching & Retenções atualizados (${tituloEdicao.numeroPO || tituloEdicao.id}). Vencimento calculado: ${novaDataPrevista}.`
-    );
-    setTituloEdicao(null);
-  }
-
-  async function aprovarPagamentoFinanceiro(titulo: OrcamentoFinanceiro) {
-    const aprovador =
-      perfil === "adm"
-        ? "Fabio Lizardo (CEO & Treasury)"
-        : "Henrique Cavalcanti (Controller / AP)";
-
-    if (supabase) {
-      const { error } = await supabase
-        .from("orcamentos_p2p")
-        .update({
-          status_financeiro: "Aprovado Financeiro",
-          aprovado_financeiro_por: aprovador,
-        })
-        .eq("id", titulo.id);
-
-      if (error) {
-        notificar(`Erro na aprovação financeira: ${error.message}`);
-        return;
-      }
-    }
-
-    setRegistros((prev) =>
-      prev.map((item) =>
-        item.id === titulo.id
-          ? {
-              ...item,
-              statusFinanceiro: "Aprovado Financeiro",
-              aprovadoFinanceiroPor: aprovador,
-            }
-          : item
-      )
-    );
-    notificar(
-      `Pagamento aprovado por ${aprovador}. Agendado para ${titulo.dataPrevistaPagamento}.`
+      `Título ${
+        itemSelecionado.numeroPO || itemSelecionado.id
+      } atualizado para "${novoStatus}" (${formatarMoeda(liquidoNum)} líquido).`
     );
   }
 
-  async function liquidarPagamento(titulo: OrcamentoFinanceiro) {
-    const hojeStr = formatarDataBr(new Date());
-
-    if (supabase) {
-      const { error } = await supabase
-        .from("orcamentos_p2p")
-        .update({
-          status_financeiro: "Pago / Liquidado",
-          data_pagamento_realizado: hojeStr,
-        })
-        .eq("id", titulo.id);
-
-      if (error) {
-        notificar(`Erro ao liquidar pagamento: ${error.message}`);
-        return;
-      }
-    }
-
-    const atualizado: OrcamentoFinanceiro = {
-      ...titulo,
-      statusFinanceiro: "Pago / Liquidado",
-      dataPagamentoRealizado: hojeStr,
-    };
-
-    setRegistros((prev) =>
-      prev.map((item) => (item.id === titulo.id ? atualizado : item))
-    );
-    setComprovantePdf(atualizado);
-    notificar(
-      `Pagamento de ${formatarMoeda(
-        titulo.valorLiquidoPagar
-      )} liquidado para ${titulo.fornecedorNome}.`
-    );
-  }
-
-  const maxAging = Math.max(
-    1,
-    kpis.aging.vencidoOuHoje,
-    kpis.aging.ate7Dias,
-    kpis.aging.de8a15Dias,
-    kpis.aging.acima15Dias
-  );
+  const retencaoSimulada = Math.max(0, Number(retencaoEditada) || 0);
+  const liquidoSimulado = itemSelecionado
+    ? Math.max(0, Number((itemSelecionado.totalNf - retencaoSimulada).toFixed(2)))
+    : 0;
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900 flex flex-col">
-      {/* CSS de Impressão 1 Folha A4 */}
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
       <style jsx global>{`
         @media print {
           body * {
             visibility: hidden !important;
           }
-          #comprovante-financeiro-pdf,
-          #comprovante-financeiro-pdf * {
+          #comprovante-liquidacao-pdf,
+          #comprovante-liquidacao-pdf * {
             visibility: visible !important;
           }
-          #comprovante-financeiro-pdf {
+          #comprovante-liquidacao-pdf {
             position: fixed !important;
             left: 0 !important;
             top: 0 !important;
             width: 100% !important;
-            max-height: none !important;
-            overflow: visible !important;
             background: #ffffff !important;
-            padding: 16px !important;
+            padding: 24px !important;
             margin: 0 !important;
+            border: none !important;
           }
           .no-print {
             display: none !important;
@@ -547,634 +525,651 @@ function FinanceiroConteudo() {
         }
       `}</style>
 
-      {/* Top Governance Bar */}
-      <div className="bg-stone-950 text-stone-200 text-xs py-1.5 px-4 border-b border-stone-800">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-bold text-amber-400">
-              Atlas Supply &amp; Comércio
-            </span>
-            <span className="text-stone-600">•</span>
-            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500 text-slate-950">
-              Accounts Payable, Tax &amp; Treasury
-            </span>
-            <span className="text-stone-400 hidden sm:inline">
-              {usuarioExibido}
-            </span>
-            <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
-              {carregando ? "Syncing..." : "PostgreSQL Live"}
-            </span>
+      {/* Top Navigation Bar (Clean Google Cloud / Workspace Style) */}
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-slate-900 text-white font-bold text-xs flex items-center justify-center">
+              AS
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
+                  Treasury &amp; Accounts Payable
+                </h1>
+                <span className="hidden sm:inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                  3-Way Matching &amp; Cash Flow
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500 hidden sm:block">
+                Atlas Supply &amp; Comércio • {usuarioExibido}
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
+            {/* Seletor compacto de perfil em pílulas */}
+            <div className="hidden md:inline-flex items-center bg-slate-100 border border-slate-200 rounded-full p-0.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() => alternarPerfil("adm")}
+                className={`px-2.5 py-1 rounded-full font-semibold transition-colors cursor-pointer ${
+                  perfil === "adm"
+                    ? "bg-white text-slate-900 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                ADM / CFO
+              </button>
+              <button
+                type="button"
+                onClick={() => alternarPerfil("colaborador")}
+                className={`px-2.5 py-1 rounded-full font-semibold transition-colors cursor-pointer ${
+                  perfil === "colaborador"
+                    ? "bg-white text-slate-900 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Analista AP
+              </button>
+              <button
+                type="button"
+                onClick={() => alternarPerfil("fornecedor")}
+                className={`px-2.5 py-1 rounded-full font-semibold transition-colors cursor-pointer ${
+                  perfil === "fornecedor"
+                    ? "bg-white text-slate-900 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Fornecedor
+              </button>
+            </div>
+
             <Link
-              href={`/operacoes?perfil=${perfil}&usuario=${encodeURIComponent(
-                usuarioExibido
-              )}`}
-              className="text-sky-300 hover:text-sky-200 font-semibold transition-colors"
+              href={linkOperacoes}
+              className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 transition-colors"
             >
-              ← Procurement &amp; P2P
+              ← Procurement (POs)
             </Link>
-            <Link
-              href="/"
-              className="text-amber-300 hover:text-amber-200 font-medium transition-colors"
-            >
-              Portal Home
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* Header */}
-      <header className="bg-gradient-to-r from-slate-950 via-slate-900 to-emerald-950 text-white py-5 px-4 sm:px-6 border-b border-white/10">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-300">
-              {perfil === "fornecedor"
-                ? "SUPPLIER RECEIVABLES • PAYMENT SCHEDULE & TAX WITHHOLDING"
-                : "ACCOUNTS PAYABLE • 3-WAY MATCHING, TAX RETENTION & CASH FLOW"}
-            </p>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight mt-0.5">
-              {perfil === "fornecedor"
-                ? "Portal Financeiro do Fornecedor — Previsão de Recebimentos"
-                : "Financial Governance, Tax Retention & Treasury"}
-            </h1>
-          </div>
-
-          <div className="inline-flex items-center bg-black/40 border border-white/15 rounded-lg p-1 text-[11px]">
-            <button
-              type="button"
-              onClick={() => alternarPerfil("adm")}
-              className={`px-2.5 py-1 rounded font-semibold cursor-pointer ${
-                perfil === "adm"
-                  ? "bg-amber-500 text-slate-950"
-                  : "text-slate-200 hover:text-white"
-              }`}
-            >
-              ADM / CFO
-            </button>
-            <button
-              type="button"
-              onClick={() => alternarPerfil("colaborador")}
-              className={`px-2.5 py-1 rounded font-semibold cursor-pointer ${
-                perfil === "colaborador"
-                  ? "bg-blue-600 text-white"
-                  : "text-slate-200 hover:text-white"
-              }`}
-            >
-              Controller / AP
-            </button>
-            <button
-              type="button"
-              onClick={() => alternarPerfil("fornecedor")}
-              className={`px-2.5 py-1 rounded font-semibold cursor-pointer ${
-                perfil === "fornecedor"
-                  ? "bg-emerald-500 text-slate-950"
-                  : "text-slate-200 hover:text-white"
-              }`}
-            >
-              Supplier View
-            </button>
           </div>
         </div>
       </header>
 
-      <main className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5 flex-1">
+      <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5 flex-1">
         {aviso && (
-          <div className="bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl border border-slate-700 flex items-center justify-between">
+          <div className="bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl flex items-center justify-between gap-2 shadow-sm">
             <span>{aviso}</span>
             <button
               type="button"
               onClick={() => setAviso(null)}
-              className="text-amber-300 underline ml-4 cursor-pointer"
+              className="text-sky-300 hover:text-sky-200 underline cursor-pointer"
             >
               Fechar
             </button>
           </div>
         )}
 
-        {/* Destaque Exclusivo para Fornecedor: Próximo Recebimento */}
-        {perfil === "fornecedor" && (
-          <section className="bg-gradient-to-r from-emerald-950 to-slate-900 text-white rounded-xl p-5 border border-emerald-800/60 shadow-sm flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-400 text-slate-950">
-                Calendário de Recebimento • {fornecedorPortal.nome}
-              </span>
-              <h2 className="text-lg font-bold">
-                {kpis.proximoPagamento
-                  ? `Próximo pagamento previsto para ${kpis.proximoPagamento.dataPrevistaPagamento}`
-                  : "Nenhum título pendente de liquidação no momento"}
-              </h2>
-              <p className="text-xs text-slate-300">
-                {kpis.proximoPagamento
-                  ? `Ref. ${kpis.proximoPagamento.numeroPO || kpis.proximoPagamento.id} • Prazo acordado: ${kpis.proximoPagamento.prazoPagamento} • Crédito em conta: ${fornecedorPortal.contaBancaria}`
-                  : "Assim que uma PO for emitida e faturada, a data exata de depósito aparecerá aqui."}
-              </p>
-            </div>
-            {kpis.proximoPagamento && (
-              <div className="bg-white/10 border border-white/15 rounded-xl px-4 py-3 text-right">
-                <p className="text-[10px] uppercase text-emerald-300 font-bold">
-                  Valor Líquido a Receber
-                </p>
-                <p className="text-2xl font-extrabold text-emerald-400">
-                  {formatarMoeda(kpis.proximoPagamento.valorLiquidoPagar)}
-                </p>
-                <p className="text-[11px] text-slate-300">
-                  Bruto: {formatarMoeda(kpis.proximoPagamento.totalNf)} (-
-                  {formatarMoeda(kpis.proximoPagamento.retencaoImpostos)} ret.)
-                </p>
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* KPI Cards */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Total Faturado / Comprometido
-            </p>
-            <p className="text-xl font-extrabold text-slate-900 mt-1">
-              {formatarMoeda(kpis.totalBruto)}
-            </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              Base bruta de POs e NF-es
-            </p>
-          </div>
-
-          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700">
-              Impostos Retidos na Fonte
-            </p>
-            <p className="text-xl font-extrabold text-amber-800 mt-1">
-              {formatarMoeda(kpis.totalRetencoes)}
-            </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              IRRF / CSRF / ISS retidos para guia DARF
-            </p>
-          </div>
-
-          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-blue-700">
-              {perfil === "fornecedor"
-                ? "Saldo Líquido a Receber"
-                : "Contas a Pagar (Líquido)"}
-            </p>
-            <p className="text-xl font-extrabold text-blue-900 mt-1">
-              {formatarMoeda(kpis.totalAPagar)}
-            </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              Agendado conforme Net acordado
-            </p>
-          </div>
-
-          <div className="bg-slate-950 text-white rounded-xl p-4 shadow-2xs">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-              {perfil === "fornecedor"
-                ? "Total Já Recebido"
-                : "Liquidado & Créditos Fiscais"}
-            </p>
-            <p className="text-xl font-extrabold text-emerald-400 mt-1">
-              {formatarMoeda(kpis.totalPago)}
-            </p>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              {perfil === "fornecedor"
-                ? "Depósitos confirmados"
-                : `Crédito ICMS/PIS/COFINS: ${formatarMoeda(
-                    kpis.totalCreditosFiscais
-                  )}`}
-            </p>
-          </div>
-        </section>
-
-        {/* Dashboard Analítico (Aging + Cost Center) */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-4">
+        {/* ==================== FAIXA EXECUTIVA: 3 BLOCOS DE TESOURARIA ==================== */}
+        <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          {/* Bloco 1: Posição de Contas a Pagar / Receber */}
+          <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-sm font-bold text-slate-900">
-                  Cronograma de Desembolso / Aging (Net Terms)
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Distribuição de liquidez por janela de vencimento
-                </p>
-              </div>
-              <span className="text-[11px] font-semibold px-2.5 py-1 rounded bg-slate-100 text-slate-700">
-                Cash Flow Forecast
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                {perfil === "fornecedor"
+                  ? "Posição de Recebíveis"
+                  : "Posição Contas a Pagar (AP)"}
+              </span>
+              <span className="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">
+                {metricas.percentualLiquidado}% liquidado
               </span>
             </div>
 
-            <div className="space-y-3 text-xs">
-              {[
-                {
-                  label: "Vencidos ou Hoje (Imediato)",
-                  valor: kpis.aging.vencidoOuHoje,
-                  cor: "bg-rose-600",
-                },
-                {
-                  label: "Próximos 7 dias",
-                  valor: kpis.aging.ate7Dias,
-                  cor: "bg-amber-500",
-                },
-                {
-                  label: "8 a 15 dias (Net 15)",
-                  valor: kpis.aging.de8a15Dias,
-                  cor: "bg-blue-600",
-                },
-                {
-                  label: "16 a 30+ dias (Net 30 / Net 60)",
-                  valor: kpis.aging.acima15Dias,
-                  cor: "bg-emerald-600",
-                },
-              ].map((faixa) => {
-                const pct = Math.min(
-                  100,
-                  Math.round((faixa.valor / maxAging) * 100)
-                );
-                return (
-                  <div key={faixa.label} className="space-y-1">
-                    <div className="flex justify-between font-semibold">
-                      <span className="text-slate-700">{faixa.label}</span>
-                      <span className="text-slate-900">
-                        {formatarMoeda(faixa.valor)}
-                      </span>
-                    </div>
-                    <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                      <div
-                        className={`h-full ${faixa.cor} rounded-full transition-all`}
-                        style={{ width: `${faixa.valor > 0 ? Math.max(6, pct) : 0}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
+            <div className="flex items-baseline justify-between gap-2">
+              <div>
+                <p className="text-2xl font-bold text-slate-900 tabular-nums">
+                  {formatarMoeda(metricas.totalAberto)}
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  Saldo líquido em aberto
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-sm font-bold text-emerald-700 tabular-nums">
+                  {formatarMoeda(metricas.totalLiquidado)}
+                </p>
+                <p className="text-[11px] text-slate-500">Já liquidado</p>
+              </div>
+            </div>
+
+            <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-blue-600 rounded-full transition-all"
+                style={{ width: `${metricas.percentualLiquidado}%` }}
+              />
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-4">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">
-                Alocação por Centro de Custo (Top 5)
-              </h2>
-              <p className="text-xs text-slate-500">
-                Concentração financeira líquida por unidade
-              </p>
+          {/* Bloco 2: Janela de Vencimentos (Aging) */}
+          <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Cronograma de Vencimentos
+              </span>
+              <span className="text-[11px] text-slate-500">
+                Base: emissão NF-e + Net
+              </span>
             </div>
 
-            {kpis.porCostCenter.length === 0 ? (
-              <p className="text-xs text-slate-500 py-6 text-center">
-                Sem títulos registrados para análise.
-              </p>
-            ) : (
-              <div className="space-y-2.5 text-xs">
-                {kpis.porCostCenter.map((cc) => (
-                  <div
-                    key={cc.nome}
-                    className="flex items-center justify-between bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-2"
-                  >
-                    <span className="font-semibold text-slate-800 truncate pr-2">
-                      {cc.nome}
-                    </span>
-                    <span className="font-bold text-slate-950 shrink-0">
-                      {formatarMoeda(cc.valor)}
-                    </span>
-                  </div>
-                ))}
+            <div className="grid grid-cols-3 gap-2 pt-1">
+              <div className="bg-amber-50/70 border border-amber-200/80 rounded-lg p-2.5">
+                <p className="text-[10px] font-bold uppercase text-amber-800">
+                  Até 7 dias
+                </p>
+                <p className="text-sm font-bold text-amber-950 tabular-nums mt-0.5">
+                  {formatarMoeda(metricas.venc7d)}
+                </p>
               </div>
-            )}
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+                <p className="text-[10px] font-bold uppercase text-slate-600">
+                  8 a 15 dias
+                </p>
+                <p className="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
+                  {formatarMoeda(metricas.venc15d)}
+                </p>
+              </div>
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+                <p className="text-[10px] font-bold uppercase text-slate-600">
+                  30+ dias
+                </p>
+                <p className="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
+                  {formatarMoeda(metricas.venc30mais)}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Bloco 3: Eficiência Tributária & Retenções */}
+          <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Compliance Fiscal &amp; Retenções
+              </span>
+              <span className="text-[11px] text-emerald-700 font-semibold">
+                ICMS / PIS / COFINS / IRRF
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              <div className="border-l-2 border-slate-900 pl-3">
+                <p className="text-[11px] text-slate-500">Retido na Fonte</p>
+                <p className="text-base font-bold text-slate-900 tabular-nums">
+                  {formatarMoeda(metricas.totalRetencoes)}
+                </p>
+              </div>
+              <div className="border-l-2 border-emerald-600 pl-3">
+                <p className="text-[11px] text-slate-500">
+                  Crédito Recuperável
+                </p>
+                <p className="text-base font-bold text-emerald-700 tabular-nums">
+                  {formatarMoeda(metricas.totalCreditos)}
+                </p>
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* Esteira de Contas a Pagar / Recebíveis */}
-        <section className="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-bold text-slate-900">
-                {perfil === "fornecedor"
-                  ? "Faturas, Retenções & Datas de Depósito"
-                  : "Esteira de Conferência Fiscal, Aprovação & Tesouraria"}
-              </h2>
-              <p className="text-xs text-slate-500">
-                Cálculo automático de vencimento a partir do Net pactuado na PO.
-              </p>
-            </div>
+        {/* ==================== COCKPIT SPLIT-VIEW DE 2 COLUNAS ==================== */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* COLUNA ESQUERDA (~62% -> 7 cols): LEDGER CONTÁBIL & FILA */}
+          <div className="lg:col-span-7 bg-white rounded-xl border border-slate-200 overflow-hidden">
+            {/* Barra de busca e filter chips */}
+            <div className="p-4 border-b border-slate-200 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-slate-900">
+                  Ledger de Títulos &amp; Faturas ({registrosFiltrados.length})
+                </h2>
+                <input
+                  type="text"
+                  value={busca}
+                  onChange={(e) => setBusca(e.target.value)}
+                  placeholder="Filtrar PO, NF-e, fornecedor ou CC..."
+                  className="w-full sm:w-64 rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
+                />
+              </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {temVisaoInterna && (
-                <select
-                  value={fornecedorFiltroId}
-                  onChange={(e) => setFornecedorFiltroId(e.target.value)}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800"
-                >
-                  <option value="TODOS">Todos os Fornecedores</option>
-                  {FORNECEDORES_20_CIDADES.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.nome}
-                    </option>
-                  ))}
-                </select>
-              )}
-
-              <div className="flex flex-wrap items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {(
                   [
-                    "TODOS",
-                    "Aguardando NF-e",
-                    "Em Conferência (3-Way)",
-                    "Aprovado Financeiro",
-                    "Pago / Liquidado",
+                    { id: "Todos", label: "Todos" },
+                    {
+                      id: "Aguardando NF-e",
+                      label: `Aguardando NF-e (${metricas.qtdAguardandoNfe})`,
+                    },
+                    {
+                      id: "Em Conferência (3-Way)",
+                      label: `3-Way (${metricas.qtd3Way})`,
+                    },
+                    {
+                      id: "Aprovado p/ Pagamento",
+                      label: `Aprovados (${metricas.qtdAprovados})`,
+                    },
+                    {
+                      id: "Liquidado",
+                      label: `Liquidados (${metricas.qtdLiquidados})`,
+                    },
                   ] as const
-                ).map((st) => (
+                ).map((chip) => (
                   <button
-                    key={st}
+                    key={chip.id}
                     type="button"
-                    onClick={() => setFiltroStatus(st)}
-                    className={`px-2.5 py-1 rounded-full text-xs font-semibold cursor-pointer ${
-                      filtroStatus === st
-                        ? "bg-slate-900 text-white"
+                    onClick={() => setFiltroStatus(chip.id)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                      filtroStatus === chip.id
+                        ? "bg-blue-600 text-white"
                         : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                     }`}
                   >
-                    {st === "TODOS" ? "Todos" : st}
+                    {chip.label}
                   </button>
                 ))}
               </div>
             </div>
-          </div>
 
-          {titulosVisiveis.length === 0 ? (
-            <div className="border border-dashed border-slate-300 rounded-xl p-10 text-center text-xs text-slate-500">
-              Nenhum título encontrado neste filtro. Emita uma PO na aba de
-              Procurement para iniciar o fluxo financeiro.
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {titulosVisiveis.map((t) => {
-                const forn = FORNECEDORES_20_CIDADES.find(
-                  (f) => f.id === t.fornecedorId
-                );
+            {/* Tabela / Lista de alta densidade */}
+            {carregando ? (
+              <div className="p-10 text-center text-xs text-slate-500">
+                Sincronizando ledger financeiro com PostgreSQL...
+              </div>
+            ) : registrosFiltrados.length === 0 ? (
+              <div className="p-10 text-center space-y-2">
+                <p className="text-sm font-semibold text-slate-800">
+                  Nenhum título encontrado neste filtro.
+                </p>
+                <p className="text-xs text-slate-500">
+                  Emita uma Purchase Order (PO) em Procurement para iniciar o
+                  fluxo financeiro.
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-200">
+                {registrosFiltrados.map((reg) => {
+                  const ativo = itemSelecionado?.id === reg.id;
+                  const diasVenc = diasAteVencimento(reg.dataPrevistaPagamento);
 
-                return (
-                  <div
-                    key={t.id}
-                    className="rounded-xl border border-slate-200 p-4 space-y-3 bg-white hover:border-slate-300 transition-colors"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="space-y-1">
+                  return (
+                    <button
+                      key={reg.id}
+                      type="button"
+                      onClick={() => setSelecionadoId(reg.id)}
+                      className={`w-full text-left px-4 py-3.5 transition-colors flex items-center justify-between gap-3 cursor-pointer ${
+                        ativo
+                          ? "bg-blue-50/70 border-l-4 border-l-blue-600"
+                          : "hover:bg-slate-50 border-l-4 border-l-transparent"
+                      }`}
+                    >
+                      <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-xs font-bold bg-slate-100 text-slate-900 px-2 py-0.5 rounded">
-                            {t.numeroPO || t.id}
+                          <span className="text-xs font-bold text-slate-900">
+                            {reg.numeroPO || reg.id}
                           </span>
-                          {t.numeroNfe && (
-                            <span className="text-xs font-bold bg-sky-100 text-sky-900 px-2 py-0.5 rounded">
-                              {t.numeroNfe}
+                          {reg.numeroNfe ? (
+                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200">
+                              NF-e {reg.numeroNfe}
+                            </span>
+                          ) : (
+                            <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-500">
+                              Sem NF-e
                             </span>
                           )}
                           <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                              t.statusFinanceiro === "Pago / Liquidado"
-                                ? "bg-emerald-700 text-white"
-                                : t.statusFinanceiro === "Aprovado Financeiro"
-                                ? "bg-blue-700 text-white"
-                                : t.statusFinanceiro === "Em Conferência (3-Way)"
-                                ? "bg-amber-500 text-slate-950"
-                                : "bg-slate-200 text-slate-800"
-                            }`}
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${badgeStatusEstilo(
+                              reg.statusFinanceiro
+                            )}`}
                           >
-                            {t.statusFinanceiro}
-                          </span>
-                          <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
-                            {t.statusFinanceiro === "Pago / Liquidado"
-                              ? `Pago em: ${t.dataPagamentoRealizado}`
-                              : `Pagamento previsto: ${t.dataPrevistaPagamento} (${t.prazoPagamento})`}
+                            {reg.statusFinanceiro}
                           </span>
                         </div>
 
-                        <p className="text-sm font-bold text-slate-900">
-                          {t.fornecedorNome} — {t.itemNome}
+                        <p className="text-xs font-semibold text-slate-800 truncate">
+                          {reg.fornecedorNome} •{" "}
+                          <span className="font-normal text-slate-600">
+                            {reg.itemNome}
+                          </span>
                         </p>
-                        <p className="text-xs text-slate-500">
-                          {t.costCenter} • Emissão base: {t.dataEmissaoNfe} •
-                          Método: <strong>{t.metodoPagamento}</strong>
-                          {forn && ` • PIX: ${forn.chavePix}`}
+
+                        <p className="text-[11px] text-slate-500">
+                          {reg.prazoPagamento} • Prev.{" "}
+                          <strong>{reg.dataPrevistaPagamento}</strong>
+                          {reg.statusFinanceiro !== "Liquidado" &&
+                            diasVenc !== null && (
+                              <span
+                                className={`ml-1.5 font-semibold ${
+                                  diasVenc < 0
+                                    ? "text-rose-600"
+                                    : diasVenc <= 7
+                                    ? "text-amber-700"
+                                    : "text-slate-500"
+                                }`}
+                              >
+                                (
+                                {diasVenc < 0
+                                  ? `${Math.abs(diasVenc)}d atraso`
+                                  : diasVenc === 0
+                                  ? "vence hoje"
+                                  : `em ${diasVenc}d`}
+                                )
+                              </span>
+                            )}
                         </p>
                       </div>
 
-                      <div className="text-right space-y-0.5">
-                        <p className="text-xs text-slate-500">
-                          Bruto NF-e: {formatarMoeda(t.totalNf)} | Retenção: -
-                          {formatarMoeda(t.retencaoImpostos)}
+                      <div className="text-right shrink-0 space-y-0.5">
+                        <p className="text-sm font-bold text-slate-900 tabular-nums">
+                          {formatarMoeda(reg.valorLiquidoPagar)}
                         </p>
-                        <p className="text-base font-extrabold text-slate-950">
-                          Líquido: {formatarMoeda(t.valorLiquidoPagar)}
+                        <p className="text-[10px] text-slate-500 tabular-nums">
+                          Bruto: {formatarMoeda(reg.totalNf)}
                         </p>
                       </div>
-                    </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
-                    {t.aprovadoFinanceiroPor && (
-                      <p className="text-[11px] text-blue-800 bg-blue-50 border border-blue-200 rounded-lg px-3 py-1.5">
-                        ✓ Liberado financeiramente por{" "}
-                        <strong>{t.aprovadoFinanceiroPor}</strong>
-                      </p>
+          {/* COLUNA DIREITA (~38% -> 5 cols): PAINEL INSPETOR STICKY */}
+          <aside className="lg:col-span-5 lg:sticky lg:top-20 bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+            {!itemSelecionado ? (
+              <div className="py-12 text-center text-xs text-slate-500">
+                Selecione um título na tabela ao lado para inspecionar os
+                dados fiscais e executar a liquidação.
+              </div>
+            ) : (
+              <>
+                {/* Cabeçalho do Inspetor */}
+                <div className="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-blue-700">
+                      {perfil === "fornecedor"
+                        ? "Extrato & Previsão de Recebimento"
+                        : "Inspetor de Conciliação & Pagamento"}
+                    </p>
+                    <h3 className="text-base font-bold text-slate-900 mt-0.5">
+                      {itemSelecionado.numeroPO || itemSelecionado.id}
+                    </h3>
+                    <p className="text-xs text-slate-600">
+                      {itemSelecionado.fornecedorNome}
+                    </p>
+                  </div>
+
+                  <span
+                    className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${badgeStatusEstilo(
+                      itemSelecionado.statusFinanceiro
+                    )}`}
+                  >
+                    {itemSelecionado.statusFinanceiro}
+                  </span>
+                </div>
+
+                {/* Bloco 3-Way Matching */}
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2 text-xs">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    3-Way Matching (PO × NF-e × Alocação)
+                  </p>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-600">1. Purchase Order:</span>
+                    <span className="font-semibold text-emerald-700">
+                      ✓ {itemSelecionado.numeroPO || "Emitida"} (
+                      {formatarMoeda(itemSelecionado.totalNf)})
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-600">2. NF-e Fornecedor:</span>
+                    {itemSelecionado.numeroNfe ? (
+                      <span className="font-semibold text-emerald-700">
+                        ✓ NF-e {itemSelecionado.numeroNfe} (
+                        {itemSelecionado.dataEmissaoNfe})
+                      </span>
+                    ) : (
+                      <span className="font-semibold text-amber-700">
+                        ⏳ Aguardando emissão pelo fornecedor
+                      </span>
                     )}
+                  </div>
 
-                    <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        {temVisaoInterna &&
-                          t.statusFinanceiro !== "Pago / Liquidado" && (
-                            <button
-                              type="button"
-                              onClick={() => abrirConferencia(t)}
-                              className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
-                            >
-                              Conferir NF-e &amp; Retenções
-                            </button>
-                          )}
-
-                        {temVisaoInterna &&
-                          t.statusFinanceiro === "Em Conferência (3-Way)" && (
-                            <button
-                              type="button"
-                              onClick={() => aprovarPagamentoFinanceiro(t)}
-                              className="px-3.5 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold cursor-pointer"
-                            >
-                              ✓ Aprovar Pagamento (Controller / CFO)
-                            </button>
-                          )}
-
-                        {temVisaoInterna &&
-                          t.statusFinanceiro === "Aprovado Financeiro" && (
-                            <button
-                              type="button"
-                              onClick={() => liquidarPagamento(t)}
-                              className="px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer"
-                            >
-                              Liquidar / Confirmar Pagamento →
-                            </button>
-                          )}
-
-                        <button
-                          type="button"
-                          onClick={() => setComprovantePdf(t)}
-                          className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold cursor-pointer"
-                        >
-                          Emitir PDF (Borderô / Comprovante)
-                        </button>
-                      </div>
-
-                      <span className="text-[11px] text-slate-400">
-                        Ref. PR: {t.numeroRequisicao || t.id}
+                  {itemSelecionado.chaveAcessoNfe && (
+                    <div className="pt-1 border-t border-slate-200">
+                      <span className="text-[10px] text-slate-500 block">
+                        Chave de Acesso SEFAZ:
+                      </span>
+                      <span className="font-mono text-[11px] text-slate-800 break-all">
+                        {itemSelecionado.chaveAcessoNfe}
                       </span>
                     </div>
+                  )}
+
+                  <div className="flex items-center justify-between pt-1 border-t border-slate-200">
+                    <span className="text-slate-600">3. Cost Center:</span>
+                    <span className="font-medium text-slate-800">
+                      {itemSelecionado.costCenter}
+                    </span>
                   </div>
-                );
-              })}
-            </div>
-          )}
+                </div>
+
+                {/* Resumo Fiscal & Cálculo do Líquido */}
+                <div className="border border-slate-200 rounded-xl p-3.5 space-y-2.5 text-xs">
+                  <div className="flex justify-between text-slate-600">
+                    <span>Valor Bruto do Documento:</span>
+                    <span className="font-semibold text-slate-900 tabular-nums">
+                      {formatarMoeda(itemSelecionado.totalNf)}
+                    </span>
+                  </div>
+
+                  {temVisaoGlobal &&
+                  itemSelecionado.statusFinanceiro !== "Liquidado" ? (
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-slate-600">
+                        Retenção na Fonte (R$):
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min={0}
+                        value={retencaoEditada}
+                        onChange={(e) => setRetencaoEditada(e.target.value)}
+                        className="w-28 text-right rounded-lg border border-slate-300 px-2.5 py-1 font-semibold tabular-nums"
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex justify-between text-slate-600">
+                      <span>Retenção na Fonte:</span>
+                      <span className="font-semibold text-rose-700 tabular-nums">
+                        - {formatarMoeda(itemSelecionado.retencaoImpostos)}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="flex justify-between text-emerald-700">
+                    <span>Crédito Tributário Recuperável:</span>
+                    <span className="font-semibold tabular-nums">
+                      {formatarMoeda(itemSelecionado.creditoEstimado)}
+                    </span>
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-200 flex items-baseline justify-between">
+                    <span className="font-bold text-slate-900">
+                      Valor Líquido a Pagar:
+                    </span>
+                    <span className="text-lg font-extrabold text-blue-700 tabular-nums">
+                      {formatarMoeda(
+                        temVisaoGlobal &&
+                          itemSelecionado.statusFinanceiro !== "Liquidado"
+                          ? liquidoSimulado
+                          : itemSelecionado.valorLiquidoPagar
+                      )}
+                    </span>
+                  </div>
+
+                  <div className="flex justify-between text-[11px] text-slate-500">
+                    <span>Condição / Vencimento Previsto:</span>
+                    <strong className="text-slate-800">
+                      {itemSelecionado.prazoPagamento} •{" "}
+                      {itemSelecionado.dataPrevistaPagamento}
+                    </strong>
+                  </div>
+                </div>
+
+                {/* Dados Bancários do Favorecido */}
+                {fornecedorDoSelecionado && (
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] text-slate-700 space-y-0.5">
+                    <p className="font-bold text-slate-900">
+                      Favorecido: {fornecedorDoSelecionado.razaoSocial}
+                    </p>
+                    <p>PIX: {fornecedorDoSelecionado.chavePix}</p>
+                    <p>{fornecedorDoSelecionado.contaBancaria}</p>
+                  </div>
+                )}
+
+                {/* Controles de Ação (Analista/ADM vs Fornecedor) */}
+                {temVisaoGlobal ? (
+                  <div className="space-y-2.5 pt-1">
+                    {itemSelecionado.statusFinanceiro !== "Liquidado" && (
+                      <>
+                        {itemSelecionado.statusFinanceiro !==
+                          "Aprovado p/ Pagamento" && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              salvarRetencaoEStatus("Aprovado p/ Pagamento")
+                            }
+                            className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors cursor-pointer"
+                          >
+                            ✓ Aprovar Conciliação &amp; Liberar Pagamento
+                          </button>
+                        )}
+
+                        <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2 text-xs">
+                          <p className="text-[10px] font-bold uppercase text-slate-500">
+                            Executar Liquidação Bancária
+                          </p>
+                          <div className="grid grid-cols-2 gap-2">
+                            <select
+                              value={formaPagamentoInput}
+                              onChange={(e) =>
+                                setFormaPagamentoInput(e.target.value)
+                              }
+                              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                            >
+                              <option>PIX Corporativo</option>
+                              <option>TED Bancária</option>
+                              <option>Boleto / DDA</option>
+                              <option>Câmbio / Wire Comex</option>
+                            </select>
+                            <input
+                              type="text"
+                              value={dataLiquidacaoInput}
+                              onChange={(e) =>
+                                setDataLiquidacaoInput(e.target.value)
+                              }
+                              className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              salvarRetencaoEStatus("Liquidado", {
+                                formaPagamento: formaPagamentoInput,
+                                dataPagamento: dataLiquidacaoInput,
+                              })
+                            }
+                            className="w-full py-2 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold transition-colors cursor-pointer"
+                          >
+                            Registrar Liquidação ({formatarMoeda(liquidoSimulado)})
+                          </button>
+                        </div>
+                      </>
+                    )}
+
+                    {itemSelecionado.statusFinanceiro === "Liquidado" && (
+                      <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-950 space-y-1">
+                        <p className="font-bold">
+                          ✓ Título Liquidado em {itemSelecionado.dataPagamento}
+                        </p>
+                        <p>
+                          Meio: {itemSelecionado.formaPagamento} • Líquido pago:{" "}
+                          <strong>
+                            {formatarMoeda(itemSelecionado.valorLiquidoPagar)}
+                          </strong>
+                        </p>
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setComprovanteAberto(true)}
+                      className="w-full py-2 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold cursor-pointer"
+                    >
+                      Emitir Comprovante PDF de Conciliação / Pagamento
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5 pt-1">
+                    {!itemSelecionado.numeroNfe ? (
+                      <Link
+                        href={linkOperacoes}
+                        className="block w-full text-center py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold"
+                      >
+                        Informar NF-e Emitida em Procurement →
+                      </Link>
+                    ) : (
+                      <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-950">
+                        NF-e <strong>{itemSelecionado.numeroNfe}</strong>{" "}
+                        registrada. Previsão de crédito em{" "}
+                        <strong>
+                          {itemSelecionado.dataPrevistaPagamento}
+                        </strong>{" "}
+                        conforme prazo {itemSelecionado.prazoPagamento}.
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setComprovanteAberto(true)}
+                      className="w-full py-2 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold cursor-pointer"
+                    >
+                      Visualizar Espelho Financeiro (PDF)
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </aside>
         </section>
       </main>
 
-      {/* Modal de Conferência Fiscal 3-Way Matching & Retenção de Impostos */}
-      {tituloEdicao && (
+      {/* ==================== MODAL COMPROVANTE PDF FINANCEIRO ==================== */}
+      {comprovanteAberto && itemSelecionado && (
         <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700">
-                  3-Way Matching &amp; Tax Withholding
-                </p>
-                <h3 className="text-base font-bold text-slate-900">
-                  {tituloEdicao.numeroPO || tituloEdicao.id} —{" "}
-                  {tituloEdicao.fornecedorNome}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setTituloEdicao(null)}
-                className="text-xs font-semibold text-slate-500 hover:text-slate-900 px-2.5 py-1 rounded border border-slate-200 cursor-pointer"
-              >
-                Fechar
-              </button>
-            </div>
-
-            <form onSubmit={salvarConferenciaFiscal} className="space-y-3.5 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Número da NF-e / Fatura
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formNfe}
-                    onChange={(e) => setFormNfe(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Data Emissão NF-e (DD/MM/AAAA)
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formDataNfe}
-                    onChange={(e) => setFormDataNfe(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Retenção de Impostos na Fonte (R$)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min={0}
-                    value={formRetencao}
-                    onChange={(e) => setFormRetencao(Number(e.target.value))}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Canal de Liquidação
-                  </label>
-                  <select
-                    value={formMetodo}
-                    onChange={(e) => setFormMetodo(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
-                  >
-                    <option>PIX Corporativo</option>
-                    <option>TED / Transferência Bancária</option>
-                    <option>Boleto Registrado DDA</option>
-                    <option>Câmbio / Letter of Credit</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1">
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Valor Bruto da PO/NF-e:</span>
-                  <strong>{formatarMoeda(tituloEdicao.totalNf)}</strong>
-                </div>
-                <div className="flex justify-between text-amber-800">
-                  <span>(-) Impostos Retidos (IRRF/CSRF/ISS):</span>
-                  <strong>- {formatarMoeda(Number(formRetencao || 0))}</strong>
-                </div>
-                <div className="flex justify-between text-sm font-extrabold text-emerald-800 pt-1 border-t border-slate-200">
-                  <span>Valor Líquido a Depositar:</span>
-                  <span>
-                    {formatarMoeda(
-                      Math.max(0, tituloEdicao.totalNf - Number(formRetencao || 0))
-                    )}
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-500 pt-1">
-                  Vencimento automático ({tituloEdicao.prazoPagamento}):{" "}
-                  <strong>
-                    {calcularDataVencimento(
-                      formDataNfe,
-                      tituloEdicao.prazoPagamento
-                    )}
-                  </strong>
-                </p>
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer"
-              >
-                Validar 3-Way Matching &amp; Agendar Vencimento
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Modal de Emissão de PDF Financeiro (1 Folha A4 Limpa) */}
-      {comprovantePdf && (
-        <div className="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-300 max-w-3xl w-full shadow-2xl overflow-hidden">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full overflow-hidden shadow-2xl">
             <div className="no-print bg-slate-900 text-white px-5 py-3 flex items-center justify-between">
               <span className="text-xs font-bold">
-                Documento Financeiro &amp; Comprovante de Retenção / Liquidação
+                Comprovante Financeiro &amp; Conciliação AP
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold cursor-pointer"
                 >
-                  Imprimir / Salvar PDF (1 Página)
+                  Imprimir / Salvar PDF
                 </button>
                 <button
                   type="button"
-                  onClick={() => setComprovantePdf(null)}
-                  className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs cursor-pointer"
+                  onClick={() => setComprovanteAberto(false)}
+                  className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs cursor-pointer"
                 >
                   Fechar
                 </button>
@@ -1182,95 +1177,82 @@ function FinanceiroConteudo() {
             </div>
 
             <div
-              id="comprovante-financeiro-pdf"
-              className="p-6 bg-white text-slate-900 space-y-4 text-xs"
+              id="comprovante-liquidacao-pdf"
+              className="p-6 space-y-5 text-xs text-slate-900"
             >
-              <div className="flex justify-between items-start border-b-2 border-slate-900 pb-3">
+              <div className="border-b-2 border-slate-900 pb-3 flex justify-between items-start">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-800">
-                    ATLAS SUPPLY &amp; COMÉRCIO S.A. • TREASURY &amp; ACCOUNTS PAYABLE
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-blue-700">
+                    ATLAS SUPPLY &amp; COMÉRCIO S.A. • TREASURY &amp; AP
                   </p>
                   <h2 className="text-lg font-extrabold mt-0.5">
-                    {comprovantePdf.statusFinanceiro === "Pago / Liquidado"
-                      ? `COMPROVANTE DE LIQUIDAÇÃO FINANCEIRA (${
-                          comprovantePdf.numeroPO || comprovantePdf.id
-                        })`
-                      : `DEMONSTRATIVO DE PAGAMENTO & RETENÇÃO (${
-                          comprovantePdf.numeroPO || comprovantePdf.id
-                        })`}
+                    DEMONSTRATIVO DE CONCILIAÇÃO &amp; LIQUIDAÇÃO
                   </h2>
+                  <p className="text-slate-500">Emitido em {agoraFormatado()}</p>
                 </div>
-                <span className="px-2.5 py-1 rounded font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">
-                  {comprovantePdf.statusFinanceiro.toUpperCase()}
+                <span className="px-2.5 py-1 rounded border border-slate-300 font-bold">
+                  {itemSelecionado.statusFinanceiro.toUpperCase()}
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="border border-slate-300 rounded-lg p-3 space-y-1">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="border border-slate-200 rounded-lg p-3 space-y-1">
                   <p className="text-[10px] font-bold uppercase text-slate-500">
-                    Beneficiário / Fornecedor
+                    Fornecedor Favorecido
                   </p>
                   <p className="font-bold text-sm">
-                    {comprovantePdf.fornecedorNome}
+                    {itemSelecionado.fornecedorNome}
                   </p>
-                  <p>
-                    NF-e Vinculada:{" "}
-                    <strong>{comprovantePdf.numeroNfe || "Em emissão"}</strong>
-                  </p>
-                  <p>
-                    Modalidade Liquidação:{" "}
-                    <strong>{comprovantePdf.metodoPagamento}</strong>
-                  </p>
+                  {fornecedorDoSelecionado && (
+                    <>
+                      <p>CNPJ: {fornecedorDoSelecionado.cnpj}</p>
+                      <p>PIX: {fornecedorDoSelecionado.chavePix}</p>
+                    </>
+                  )}
                 </div>
-
-                <div className="border border-slate-300 rounded-lg p-3 space-y-1">
+                <div className="border border-slate-200 rounded-lg p-3 space-y-1">
                   <p className="text-[10px] font-bold uppercase text-slate-500">
-                    Cronograma &amp; Alocação
+                    Referências P2P / Fiscal
                   </p>
                   <p>
-                    Condição Acordada:{" "}
-                    <strong>{comprovantePdf.prazoPagamento}</strong>
+                    PO: <strong>{itemSelecionado.numeroPO || itemSelecionado.id}</strong>
+                  </p>
+                  <p>
+                    NF-e:{" "}
+                    <strong>
+                      {itemSelecionado.numeroNfe || "Aguardando emissão"}
+                    </strong>
                   </p>
                   <p>
                     Vencimento Previsto:{" "}
-                    <strong>{comprovantePdf.dataPrevistaPagamento}</strong>
-                  </p>
-                  <p>
-                    Data Liquidação:{" "}
-                    <strong>
-                      {comprovantePdf.dataPagamentoRealizado ||
-                        "Agendado no fluxo"}
-                    </strong>
+                    <strong>{itemSelecionado.dataPrevistaPagamento}</strong>
                   </p>
                 </div>
               </div>
 
-              <div className="border border-slate-300 rounded-lg p-3.5 bg-slate-50 space-y-1.5">
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-1.5">
                 <div className="flex justify-between">
-                  <span>Valor Bruto da Fatura / PO:</span>
-                  <strong>{formatarMoeda(comprovantePdf.totalNf)}</strong>
+                  <span>Valor Bruto do Título:</span>
+                  <strong>{formatarMoeda(itemSelecionado.totalNf)}</strong>
                 </div>
-                <div className="flex justify-between text-amber-800">
-                  <span>(-) Retenção Tributária na Fonte (IRRF / CSRF / ISS):</span>
+                <div className="flex justify-between text-rose-700">
+                  <span>(-) Retenções Tributárias na Fonte:</span>
                   <strong>
-                    - {formatarMoeda(comprovantePdf.retencaoImpostos)}
+                    - {formatarMoeda(itemSelecionado.retencaoImpostos)}
                   </strong>
                 </div>
-                <div className="flex justify-between text-sm font-extrabold border-t border-slate-300 pt-2">
-                  <span>VALOR LÍQUIDO TRANSFERIDO / A TRANSFERIR:</span>
-                  <span>{formatarMoeda(comprovantePdf.valorLiquidoPagar)}</span>
+                <div className="pt-2 border-t border-slate-300 flex justify-between text-sm font-extrabold">
+                  <span>VALOR LÍQUIDO LIQUIDADO / A LIQUIDAR:</span>
+                  <span>
+                    {formatarMoeda(itemSelecionado.valorLiquidoPagar)}
+                  </span>
                 </div>
-              </div>
-
-              <div className="border-t border-slate-300 pt-3 flex justify-between text-[11px] text-slate-600">
-                <span>
-                  Aprovação Financeira:{" "}
-                  <strong>
-                    {comprovantePdf.aprovadoFinanceiroPor ||
-                      "Pendente de liberação Controller"}
-                  </strong>
-                </span>
-                <span>Centro de Custo: {comprovantePdf.costCenter}</span>
+                {itemSelecionado.dataPagamento && (
+                  <p className="text-[11px] text-emerald-800 pt-1">
+                    Liquidado em {itemSelecionado.dataPagamento} via{" "}
+                    {itemSelecionado.formaPagamento}.
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -1284,8 +1266,8 @@ export default function FinanceiroPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-slate-100 flex items-center justify-center text-sm text-slate-600">
-          Carregando módulo Financeiro &amp; Treasury...
+        <div className="min-h-screen bg-slate-50 flex items-center justify-center text-sm text-slate-600">
+          Carregando Cockpit Financeiro — Atlas Supply &amp; Comércio...
         </div>
       }
     >
