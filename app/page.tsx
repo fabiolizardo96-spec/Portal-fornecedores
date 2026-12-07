@@ -1,48 +1,163 @@
 import React from "react";
 import Link from "next/link";
 
+function AtlasBrandMark({ size = 36 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-label="Atlas Brand Emblem"
+    >
+      <circle cx="24" cy="24" r="17" stroke="#0F3D4C" strokeWidth="2.4" />
+      <ellipse cx="24" cy="24" rx="8.5" ry="17" stroke="#0F3D4C" strokeWidth="1.9" />
+      <path d="M7 24H41" stroke="#0F3D4C" strokeWidth="1.9" />
+      <path
+        d="M10.5 15.5C14.5 17.5 19.1 18.5 24 18.5C28.9 18.5 33.5 17.5 37.5 15.5"
+        stroke="#0F3D4C"
+        strokeWidth="1.6"
+      />
+      <path
+        d="M10.5 32.5C14.5 30.5 19.1 29.5 24 29.5C28.9 29.5 33.5 30.5 37.5 32.5"
+        stroke="#0F3D4C"
+        strokeWidth="1.6"
+      />
+      <path
+        d="M24 3L26.7 21.3L45 24L26.7 26.7L24 45L21.3 26.7L3 24L21.3 21.3L24 3Z"
+        fill="#C2593F"
+      />
+      <circle cx="24" cy="24" r="2.6" fill="#FFFFFF" />
+    </svg>
+  );
+}
+
+const CARDS_ACESSO = [
+  {
+    badge: "B2B ENTERPRISE",
+    badgeClass: "bg-[#0F3D4C]/10 text-[#0F3D4C] border-[#0F3D4C]/20",
+    titulo: "Atlas para Empresas",
+    descricao:
+      "Implante o fluxo P2P, cálculo tributário (TCO) e Forecast de Contratos da Atlas na sua empresa usando os seus próprios fornecedores.",
+    cta: "Implantar na minha empresa",
+    href: "/empresas",
+    accentHover: "hover:border-[#0F3D4C]",
+    ctaClass: "text-[#0F3D4C]",
+  },
+  {
+    badge: "ACESSO INTERNO",
+    badgeClass: "bg-[#0F3D4C]/10 text-[#0F3D4C] border-[#0F3D4C]/20",
+    titulo: "Sou Colaborador",
+    descricao:
+      "Acesse a mesa de compras, simule carga tributária e TCO, abra requisições (REQ), aprove pedidos (PO) e acompanhe o Spend Analysis.",
+    cta: "Acessar login corporativo",
+    href: "/acesso?perfil=colaborador",
+    accentHover: "hover:border-[#0F3D4C]",
+    ctaClass: "text-[#0F3D4C]",
+  },
+  {
+    badge: "PARCEIRO HOMOLOGADO",
+    badgeClass: "bg-[#C2593F]/12 text-[#9B3F28] border-[#C2593F]/30",
+    titulo: "Sou Fornecedor",
+    descricao:
+      "Consulte Purchase Orders (PO) aprovadas para emissão de NF-e, baixe anexos comerciais e fale diretamente com o comprador responsável.",
+    cta: "Entrar no portal do parceiro",
+    href: "/acesso?perfil=fornecedor",
+    accentHover: "hover:border-[#C2593F]",
+    ctaClass: "text-[#C2593F]",
+  },
+  {
+    badge: "NOVOS PARCEIROS",
+    badgeClass: "bg-[#C2593F]/12 text-[#9B3F28] border-[#C2593F]/30",
+    titulo: "Quero me Cadastrar",
+    descricao:
+      "Submeta os dados cadastrais e fiscais da sua empresa para iniciar o processo de homologação em operações locais, nacionais ou Comex.",
+    cta: "Iniciar pré-homologação",
+    href: "/acesso?perfil=fornecedor&modo=cadastro",
+    accentHover: "hover:border-[#C2593F]",
+    ctaClass: "text-[#C2593F]",
+  },
+];
+
+const PILARES = [
+  {
+    titulo: "20 Praças",
+    subtitulo: "Cobertura nas 5 regiões do Brasil",
+  },
+  {
+    titulo: "Multi-Empresa",
+    subtitulo: "Ambiente dedicado para clientes corporativos",
+  },
+  {
+    titulo: "TCO & Créditos",
+    subtitulo: "Simulação tributária Lucro Real / Presumido",
+  },
+  {
+    titulo: "Esteira P2P",
+    subtitulo: "Rastreabilidade completa de RFQ, REQ e PO",
+  },
+];
+
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex flex-col">
-      {/* Barra Superior Institucional */}
-      <header className="border-b border-white/10 bg-slate-950/90 backdrop-blur-xs sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 font-black flex items-center justify-center text-sm">
-              AS
+    <div className="relative min-h-screen bg-[#F4F7F9] text-slate-900 flex flex-col">
+      {/* Fundo sutil com textura/imagem e camada clara da identidade Atlas */}
+      <div className="fixed inset-0 -z-10 pointer-events-none">
+        <img
+          src="/images/parceria-comercial.jpg"
+          alt="Operação e cadeia de suprimentos Atlas Supply & Comércio"
+          className="w-full h-full object-cover object-center opacity-15"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#F4F7F9]/92 via-[#F4F7F9]/95 to-[#F4F7F9]" />
+      </div>
+
+      {/* Barra superior limpa com identidade Atlas Atlântico & Cobre */}
+      <header className="bg-white/95 backdrop-blur-xs border-b border-slate-200/90 sticky top-0 z-30">
+        <div className="h-1 bg-gradient-to-r from-[#0F3D4C] via-[#0F3D4C] to-[#C2593F]" />
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <Link href="/" className="flex items-center gap-3">
+            <div className="p-1 rounded-xl bg-[#F4F7F9] border border-slate-200/80">
+              <AtlasBrandMark size={34} />
             </div>
             <div>
-              <span className="font-bold text-base tracking-tight text-white block leading-none">
-                Atlas Supply &amp; Comércio
-              </span>
-              <span className="text-[11px] text-slate-400">
+              <div className="flex items-center gap-2">
+                <span className="text-sm sm:text-base font-extrabold tracking-wider text-[#0F3D4C]">
+                  ATLAS
+                </span>
+                <span className="text-slate-300">|</span>
+                <span className="text-xs sm:text-sm font-bold text-slate-800">
+                  Supply &amp; Comércio
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500 hidden sm:block">
                 SRM, Strategic Sourcing &amp; Procure-to-Pay
-              </span>
+              </p>
             </div>
-          </div>
+          </Link>
 
-          <nav className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs font-semibold">
+          <nav className="flex items-center gap-2 sm:gap-5 text-xs font-semibold">
             <Link
               href="/empresas"
-              className="text-indigo-300 hover:text-indigo-200 bg-indigo-500/15 border border-indigo-400/30 px-3 py-1.5 rounded-lg transition-colors"
+              className="text-slate-700 hover:text-[#0F3D4C] transition-colors hidden md:inline"
             >
               Atlas para Empresas
             </Link>
             <Link
-              href="/acesso?tipo=colaborador"
-              className="text-slate-300 hover:text-white px-3 py-1.5 rounded-lg transition-colors"
+              href="/acesso?perfil=colaborador"
+              className="text-slate-700 hover:text-[#0F3D4C] transition-colors"
             >
               Colaborador
             </Link>
             <Link
-              href="/acesso?tipo=fornecedor"
-              className="text-slate-300 hover:text-white px-3 py-1.5 rounded-lg transition-colors"
+              href="/acesso?perfil=fornecedor"
+              className="text-slate-700 hover:text-[#0F3D4C] transition-colors"
             >
               Fornecedor
             </Link>
             <Link
-              href="/acesso?tipo=cadastro"
-              className="bg-amber-500 hover:bg-amber-400 text-slate-950 px-3.5 py-1.5 rounded-lg font-bold transition-colors"
+              href="/acesso?perfil=fornecedor&modo=cadastro"
+              className="px-3.5 py-2 rounded-lg bg-[#C2593F] hover:bg-[#A94A32] text-white font-bold transition-colors shadow-2xs"
             >
               Quero me Cadastrar
             </Link>
@@ -50,183 +165,93 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* Hero Section + 4 Portais de Entrada */}
-      <main className="relative flex-1 flex items-center py-12 sm:py-16 px-4 sm:px-6 overflow-hidden">
-        <img
-          src="/images/parceria-comercial.jpg"
-          alt="Operações corporativas Atlas Supply"
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-45 brightness-110 pointer-events-none"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/65 via-slate-950/80 to-slate-950 pointer-events-none" />
-
-        <div className="relative z-10 max-w-6xl mx-auto w-full space-y-12">
-          {/* Texto Principal */}
-          <div className="max-w-3xl space-y-4">
-            <span className="inline-block text-[11px] font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300">
-              PLATAFORMA CORPORATIVA DE SUPRIMENTOS • 20 PRAÇAS HOMOLOGADAS
-            </span>
-
-            <h1 className="text-3xl sm:text-5xl font-bold tracking-tight leading-tight">
-              Gestão integrada de fornecedores, cotações e compras estratégicas.
-            </h1>
-
-            <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-2xl">
-              Conectamos áreas requisitantes, mesa de compras e parceiros
-              homologados em um fluxo único — e levamos toda essa inteligência
-              para empresas que desejam operar suas compras com a própria base
-              de fornecedores.
-            </p>
+      {/* Conteúdo principal */}
+      <main className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-10 flex-1">
+        {/* Hero editorial com assinatura Atlântico & Cobre */}
+        <section className="max-w-3xl space-y-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0F3D4C]/8 border border-[#0F3D4C]/20 text-[11px] font-bold uppercase tracking-wider text-[#0F3D4C]">
+            <span className="w-2 h-2 rounded-full bg-[#C2593F]" />
+            Plataforma Corporativa de Suprimentos • 20 Praças Homologadas
           </div>
 
-          {/* 4 Cartões de Acesso Direto */}
-          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {/* Cartão 1: Atlas para Empresas */}
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#0F3D4C] leading-[1.12]">
+            Gestão integrada de fornecedores,{" "}
+            <span className="text-[#C2593F]">
+              cotações e compras estratégicas.
+            </span>
+          </h1>
+
+          <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl">
+            Conectamos áreas requisitantes, mesa de compras e parceiros
+            homologados em um fluxo único — e levamos toda essa inteligência
+            para empresas que desejam operar suas compras com a própria base de
+            fornecedores.
+          </p>
+        </section>
+
+        {/* Grade dos 4 perfis / acessos */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {CARDS_ACESSO.map((card) => (
             <Link
-              href="/empresas"
-              className="group rounded-2xl bg-gradient-to-b from-indigo-950/90 to-slate-900/95 border border-indigo-400/35 hover:border-indigo-400 p-6 flex flex-col justify-between gap-6 transition-all hover:-translate-y-0.5 shadow-lg"
+              key={card.titulo}
+              href={card.href}
+              className={`group bg-white rounded-2xl border border-slate-200/90 ${card.accentHover} p-5 flex flex-col justify-between gap-5 shadow-2xs hover:shadow-md transition-all`}
             >
               <div className="space-y-3">
-                <span className="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-indigo-500/25 text-indigo-200">
-                  B2B Enterprise
+                <span
+                  className={`inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${card.badgeClass}`}
+                >
+                  {card.badge}
                 </span>
-                <h2 className="text-lg font-bold text-white group-hover:text-indigo-300 transition-colors">
-                  Atlas para Empresas
+
+                <h2 className="text-base font-bold text-[#0F3D4C] group-hover:text-[#C2593F] transition-colors">
+                  {card.titulo}
                 </h2>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Implante o fluxo P2P, cálculo tributário (TCO) e Forecast de
-                  Contratos da Atlas na sua empresa usando os seus próprios
-                  fornecedores.
+
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  {card.descricao}
                 </p>
               </div>
 
-              <div className="pt-4 border-t border-white/10 flex items-center justify-between text-xs font-bold text-indigo-300 group-hover:text-indigo-200">
-                <span>Implantar na minha empresa</span>
-                <span>→</span>
+              <div
+                className={`text-xs font-bold ${card.ctaClass} flex items-center justify-between pt-3 border-t border-slate-100`}
+              >
+                <span>{card.cta}</span>
+                <span className="transition-transform group-hover:translate-x-1">
+                  →
+                </span>
               </div>
             </Link>
+          ))}
+        </section>
 
-            {/* Cartão 2: Sou Colaborador */}
-            <Link
-              href="/acesso?tipo=colaborador"
-              className="group rounded-2xl bg-slate-900/90 border border-white/10 hover:border-blue-500/60 p-6 flex flex-col justify-between gap-6 transition-all hover:-translate-y-0.5 shadow-lg"
-            >
-              <div className="space-y-3">
-                <span className="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-blue-500/20 text-blue-300">
-                  Acesso Interno
-                </span>
-                <h2 className="text-lg font-bold text-white group-hover:text-blue-300 transition-colors">
-                  Sou Colaborador
-                </h2>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Acesse a mesa de compras, simule carga tributária e TCO, abra
-                  requisições (REQ), aprove pedidos (PO) e acompanhe o Spend
-                  Analysis.
+        {/* Faixa de pilares operacionais */}
+        <section className="bg-white rounded-2xl border border-slate-200/90 grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 shadow-2xs">
+          {PILARES.map((pilar, idx) => (
+            <div key={pilar.titulo} className="p-4 sm:p-5 space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="w-1.5 h-4 rounded-full bg-[#C2593F]" style={{ opacity: idx % 2 === 0 ? 1 : 0.55 }} />
+                <p className="text-sm font-extrabold text-[#0F3D4C]">
+                  {pilar.titulo}
                 </p>
               </div>
-
-              <div className="pt-4 border-t border-white/10 flex items-center justify-between text-xs font-bold text-blue-400 group-hover:text-blue-300">
-                <span>Acessar login corporativo</span>
-                <span>→</span>
-              </div>
-            </Link>
-
-            {/* Cartão 3: Sou Fornecedor */}
-            <Link
-              href="/acesso?tipo=fornecedor"
-              className="group rounded-2xl bg-slate-900/90 border border-white/10 hover:border-emerald-500/60 p-6 flex flex-col justify-between gap-6 transition-all hover:-translate-y-0.5 shadow-lg"
-            >
-              <div className="space-y-3">
-                <span className="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300">
-                  Parceiro Homologado
-                </span>
-                <h2 className="text-lg font-bold text-white group-hover:text-emerald-300 transition-colors">
-                  Sou Fornecedor
-                </h2>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Consulte Purchase Orders (PO) aprovadas para emissão de NF-e,
-                  baixe anexos comerciais e fale diretamente com o comprador
-                  responsável.
-                </p>
-              </div>
-
-              <div className="pt-4 border-t border-white/10 flex items-center justify-between text-xs font-bold text-emerald-400 group-hover:text-emerald-300">
-                <span>Entrar no portal do parceiro</span>
-                <span>→</span>
-              </div>
-            </Link>
-
-            {/* Cartão 4: Quero me Cadastrar */}
-            <Link
-              href="/acesso?tipo=cadastro"
-              className="group rounded-2xl bg-slate-900/90 border border-white/10 hover:border-amber-500/60 p-6 flex flex-col justify-between gap-6 transition-all hover:-translate-y-0.5 shadow-lg"
-            >
-              <div className="space-y-3">
-                <span className="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300">
-                  Novos Parceiros
-                </span>
-                <h2 className="text-lg font-bold text-white group-hover:text-amber-300 transition-colors">
-                  Quero me Cadastrar
-                </h2>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Submeta os dados cadastrais e fiscais da sua empresa para
-                  iniciar o processo de homologação em operações locais,
-                  nacionais ou Comex.
-                </p>
-              </div>
-
-              <div className="pt-4 border-t border-white/10 flex items-center justify-between text-xs font-bold text-amber-400 group-hover:text-amber-300">
-                <span>Iniciar pré-homologação</span>
-                <span>→</span>
-              </div>
-            </Link>
-          </section>
-
-          {/* Indicadores Institucionais */}
-          <section className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-white/10 text-xs">
-            <div>
-              <p className="text-xl font-bold text-white">20 Praças</p>
-              <p className="text-slate-400">Cobertura nas 5 regiões do Brasil</p>
+              <p className="text-xs text-slate-500 pl-3.5">{pilar.subtitulo}</p>
             </div>
-            <div>
-              <p className="text-xl font-bold text-white">Multi-Empresa</p>
-              <p className="text-slate-400">
-                Ambiente dedicado para clientes corporativos
-              </p>
-            </div>
-            <div>
-              <p className="text-xl font-bold text-white">TCO &amp; Créditos</p>
-              <p className="text-slate-400">
-                Simulação tributária Lucro Real / Presumido
-              </p>
-            </div>
-            <div>
-              <p className="text-xl font-bold text-white">Esteira P2P</p>
-              <p className="text-slate-400">
-                Rastreabilidade completa de RFQ, REQ e PO
-              </p>
-            </div>
-          </section>
-        </div>
+          ))}
+        </section>
       </main>
 
-      {/* Rodapé */}
-      <footer className="border-t border-white/10 py-5 px-4 sm:px-6 text-xs text-slate-400">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      {/* Rodapé alinhado à identidade */}
+      <footer className="bg-white border-t border-slate-200/90 py-4 px-4 sm:px-6 text-xs text-slate-500">
+        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <span>
-            © 2026 Atlas Supply &amp; Comércio • Portal de Gestão de
-            Fornecedores
+            © 2026 <strong className="text-[#0F3D4C]">Atlas Supply &amp; Comércio</strong> • Portal de Gestão de Fornecedores
           </span>
-          <div className="flex items-center gap-4">
-            <Link
-              href="/empresas"
-              className="text-indigo-300 hover:text-indigo-200"
-            >
+          <div className="flex items-center gap-4 font-semibold">
+            <Link href="/empresas" className="hover:text-[#0F3D4C]">
               Atlas para Empresas
             </Link>
-            <Link
-              href="/acesso?tipo=colaborador"
-              className="text-slate-300 hover:text-white"
-            >
+            <Link href="/acesso" className="hover:text-[#0F3D4C]">
               Central de Suporte &amp; Acesso
             </Link>
           </div>
