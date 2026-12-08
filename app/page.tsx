@@ -248,6 +248,73 @@ export default function HomePage() {
             </div>
           ))}
         </section>
+
+        {/* Seção inferior com vídeo demonstrativo do Processo Atlas */}
+        <section className="bg-white/95 backdrop-blur-xs rounded-2xl border border-slate-200/90 p-5 sm:p-7 shadow-xs">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div className="lg:col-span-7">
+              <div className="relative rounded-xl overflow-hidden bg-slate-950 border border-slate-800 aspect-video shadow-sm">
+                <video
+                  controls
+                  preload="metadata"
+                  playsInline
+                  className="w-full h-full object-cover"
+                >
+                  <source src="/videos/processo-atlas.mp4" type="video/mp4" />
+                  Seu navegador não suporta reprodução de vídeo HTML5.
+                </video>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 space-y-4">
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#0F3D4C]/10 text-[#0F3D4C] text-[10px] font-bold uppercase tracking-wider">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#C2593F]" />
+                Apresentação do Fluxo • Processo Atlas
+              </div>
+
+              <h2 className="text-xl sm:text-2xl font-extrabold text-[#0F3D4C] leading-snug">
+                Veja na prática como funciona o ciclo{" "}
+                <span className="text-[#C2593F]">Procure-to-Pay</span>.
+              </h2>
+
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Acompanhe como áreas solicitantes, aprovação por alçada,
+                emissão de Purchase Order (PO), conferência de NF-e (3-Way
+                Matching) e cálculo de TCO se conectam em uma única esteira.
+              </p>
+
+              <ul className="space-y-2 text-xs text-slate-700 pt-1">
+                <li className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#C2593F]" />
+                  <span>Cotação (RFQ), Requisição (REQ) e alçadas por valor</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#C2593F]" />
+                  <span>Emissão de PO com rastreabilidade e geração de PDF</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#C2593F]" />
+                  <span>Conferência de NF-e, retenções e previsão de caixa</span>
+                </li>
+              </ul>
+
+              <div className="pt-2 flex flex-wrap items-center gap-3">
+                <Link
+                  href="/acesso?perfil=colaborador"
+                  className="px-4 py-2.5 rounded-xl bg-[#0F3D4C] hover:bg-[#092832] text-white text-xs font-bold transition-colors"
+                >
+                  Explorar plataforma →
+                </Link>
+                <Link
+                  href="/empresas"
+                  className="px-4 py-2.5 rounded-xl border border-slate-300 hover:border-[#0F3D4C] text-slate-800 text-xs font-semibold transition-colors"
+                >
+                  Ver planos para empresas
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
       {/* Rodapé alinhado à identidade */}
@@ -258,7 +325,7 @@ export default function HomePage() {
             <strong className="text-[#0F3D4C]">
               Atlas Supply &amp; Comércio
             </strong>{" "}
-            • Portal de Gestão de Fornecedores
+            - Portal de Gestão de Fornecedores
           </span>
           <div className="flex items-center gap-4 font-semibold">
             <Link href="/empresas" className="hover:text-[#0F3D4C]">
