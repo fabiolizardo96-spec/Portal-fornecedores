@@ -43,7 +43,13 @@ export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const rotaProtegida = pathname.startsWith("/operacoes");
 
-  if (rotaProtegida && !user) {
+  // Permite o acesso a /operacoes quando o visitante entra no modo Convidado
+  const isConvidadoCookie = request.cookies.get("atlas_guest")?.value === "1";
+  const isConvidadoQuery =
+    request.nextUrl.searchParams.get("convidado") === "1" ||
+    request.nextUrl.searchParams.get("perfil") === "convidado";
+
+  if (rotaProtegida && !user && !isConvidadoCookie && !isConvidadoQuery) {
     const loginUrl = new URL("/acesso", request.url);
     loginUrl.searchParams.set("redirectTo", pathname);
     return NextResponse.redirect(loginUrl);

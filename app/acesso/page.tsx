@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "../../lib/supabase/client";
 
-type AbaAcesso = "colaborador" | "fornecedor" | "cadastro";
+type AbaAcesso = "colaborador" | "fornecedor" | "cadastro" | "convidado";
 
 const LINK_PROCESSO_ATLAS =
   "https://docs.google.com/videos/d/1tBSo42qLmkJiWe4IHdJtamBK4mADXfZXLysNZfPGRzI/edit?pli=1&scene=id.h1c2e235ba7060186_0_187#scene=id.h1c2e235ba7060186_0_187";
@@ -107,12 +107,37 @@ const CONTEUDO_POR_ABA: Record<
       "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1400&q=80",
     imagemAlt: "Sede corporativa e governança empresarial",
   },
+  convidado: {
+    eyebrow: "Tour guiado pelo ecossistema Atlas Supply",
+    pill: "ACESSO CONVIDADO • DEMONSTRAÇÃO EXECUTIVA",
+    titulo: "Explore toda a inteligência de compras e suprimentos.",
+    descricao:
+      "Navegue livremente pela Mesa de Compras, simule cálculos tributários (TCO), acompanhe a esteira Procure-to-Pay e conheça a experiência do fornecedor sem precisar de senha.",
+    itens: [
+      "Acesso imediato à Mesa de Compras ou ao Portal do Fornecedor",
+      "Ambiente completo com cotações, pedidos (PO), NF-e e Tesouraria",
+      "Ideal para demonstrações comerciais, parceiros e avaliação executiva",
+    ],
+    imagemUrl:
+      "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1400&q=80",
+    imagemAlt: "Operação logística e centro de distribuição Atlas",
+  },
 };
+
+function definirCookieConvidado(ativo: boolean) {
+  if (typeof document === "undefined") return;
+  if (ativo) {
+    document.cookie = "atlas_guest=1; path=/; max-age=86400; SameSite=Lax";
+  } else {
+    document.cookie = "atlas_guest=; path=/; max-age=0; SameSite=Lax";
+  }
+}
 
 function construirDestinoOperacoes(
   redirectTo: string | null,
   perfilDestino: "adm" | "fornecedor",
-  emailUsuario: string
+  emailUsuario: string,
+  convidado = false
 ): string {
   const rotaBase =
     redirectTo && redirectTo.startsWith("/") ? redirectTo : "/operacoes";
@@ -130,6 +155,9 @@ function construirDestinoOperacoes(
   if (!jaTemUsuario) {
     paramsExtras.push(`usuario=${encodeURIComponent(emailUsuario)}`);
   }
+  if (convidado && !rotaBase.includes("convidado=")) {
+    paramsExtras.push("convidado=1");
+  }
 
   return paramsExtras.length > 0
     ? `${rotaBase}${separador}${paramsExtras.join("&")}`
@@ -146,6 +174,7 @@ function AcessoConteudo() {
   const abaAtiva: AbaAcesso = useMemo(() => {
     if (tipoParam === "fornecedor") return "fornecedor";
     if (tipoParam === "cadastro") return "cadastro";
+    if (tipoParam === "convidado") return "convidado";
     return "colaborador";
   }, [tipoParam]);
 
@@ -153,6 +182,9 @@ function AcessoConteudo() {
   const [senha, setSenha] = useState("");
   const [manterSessao, setManterSessao] = useState(true);
   const [enviandoLogin, setEnviandoLogin] = useState(false);
+  const [visaoConvidado, setVisaoConvidado] = useState<"adm" | "fornecedor">(
+    "adm"
+  );
 
   const [razaoSocial, setRazaoSocial] = useState("");
   const [cnpj, setCnpj] = useState("");
@@ -164,9 +196,8 @@ function AcessoConteudo() {
   const [emailCadastro, setEmailCadastro] = useState("");
   const [mensagemEnvio, setMensagemEnvio] = useState<string | null>(null);
 
-  // Encerra qualquer sessão anterior ao entrar na tela de acesso,
-  // garantindo que o usuário sempre escolha o perfil e informe suas credenciais.
   useEffect(() => {
+    definirCookieConvidado(false);
     if (!supabase) return;
     supabase.auth.signOut().catch(() => {});
   }, [supabase]);
@@ -205,14 +236,32 @@ function AcessoConteudo() {
       return;
     }
 
+    definirCookieConvidado(false);
     const perfilDestino = abaAtiva === "colaborador" ? "adm" : "fornecedor";
     const usuarioFinal = data.user?.email || emailLimpo;
     const destino = construirDestinoOperacoes(
       redirectToParam,
       perfilDestino,
-      usuarioFinal
+      usuarioFinal,
+      false
     );
 
+    router.push(destino);
+    router.refresh();
+  }
+
+  function handleEntrarConvidado() {
+    definirCookieConvidado(true);
+    const usuarioConvidado =
+      visaoConvidado === "adm"
+        ? "convidado.compras@atlassupply.com.br"
+        : "convidado.parceiro@atlassupply.com.br";
+    const destino = construirDestinoOperacoes(
+      redirectToParam,
+      visaoConvidado,
+      usuarioConvidado,
+      true
+    );
     router.push(destino);
     router.refresh();
   }
@@ -328,12 +377,12 @@ function AcessoConteudo() {
       {/* COLUNA DIREITA: SELETOR DE ABA + FORMULÁRIO */}
       <section className="lg:col-span-6 bg-white flex flex-col justify-between p-6 sm:p-10 lg:px-14">
         <div className="w-full max-w-lg mx-auto my-auto space-y-6">
-          {/* Seletor das 3 Abas */}
-          <div className="grid grid-cols-3 gap-2 bg-[#F4F7F9] p-1 rounded-xl border border-slate-200">
+          {/* Seletor das 4 Abas */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-[#F4F7F9] p-1 rounded-xl border border-slate-200">
             <button
               type="button"
               onClick={() => selecionarAba("colaborador")}
-              className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              className={`py-2 px-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                 abaAtiva === "colaborador"
                   ? "bg-[#0F3D4C] text-white shadow-2xs"
                   : "text-slate-700 hover:text-[#0F3D4C]"
@@ -344,7 +393,7 @@ function AcessoConteudo() {
             <button
               type="button"
               onClick={() => selecionarAba("fornecedor")}
-              className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              className={`py-2 px-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                 abaAtiva === "fornecedor"
                   ? "bg-[#0F3D4C] text-white shadow-2xs"
                   : "text-slate-700 hover:text-[#0F3D4C]"
@@ -354,18 +403,99 @@ function AcessoConteudo() {
             </button>
             <button
               type="button"
+              onClick={() => selecionarAba("convidado")}
+              className={`py-2 px-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                abaAtiva === "convidado"
+                  ? "bg-[#0F3D4C] text-white shadow-2xs"
+                  : "text-slate-700 hover:text-[#0F3D4C]"
+              }`}
+            >
+              Convidado
+            </button>
+            <button
+              type="button"
               onClick={() => selecionarAba("cadastro")}
-              className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              className={`py-2 px-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                 abaAtiva === "cadastro"
                   ? "bg-[#C2593F] text-white shadow-2xs"
                   : "text-slate-700 hover:text-[#C2593F]"
               }`}
             >
-              Quero me Cadastrar
+              Cadastrar
             </button>
           </div>
 
-          {abaAtiva !== "cadastro" ? (
+          {abaAtiva === "convidado" ? (
+            <div className="space-y-4">
+              <div>
+                <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#C2593F]/15 text-[#9B3F28] mb-2">
+                  Modo Demonstração • Sem Senha
+                </span>
+                <h2 className="text-2xl font-extrabold text-[#0F3D4C]">
+                  Acesso de Convidado
+                </h2>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  Escolha qual perspectiva do sistema você deseja explorar agora.
+                  Você terá acesso imediato aos fluxos, indicadores e telas sem
+                  necessidade de cadastro prévio.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setVisaoConvidado("adm")}
+                  className={`text-left p-4 rounded-xl border transition-all cursor-pointer ${
+                    visaoConvidado === "adm"
+                      ? "border-[#0F3D4C] bg-[#0F3D4C]/5 ring-2 ring-[#0F3D4C]/20"
+                      : "border-slate-200 hover:border-slate-300"
+                  }`}
+                >
+                  <p className="text-xs font-extrabold text-[#0F3D4C]">
+                    Mesa de Compras (Gestão)
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Cotações (RFQ), simulação fiscal TCO, aprovações (REQ/PO) e
+                    Tesouraria.
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setVisaoConvidado("fornecedor")}
+                  className={`text-left p-4 rounded-xl border transition-all cursor-pointer ${
+                    visaoConvidado === "fornecedor"
+                      ? "border-[#C2593F] bg-[#C2593F]/5 ring-2 ring-[#C2593F]/20"
+                      : "border-slate-200 hover:border-slate-300"
+                  }`}
+                >
+                  <p className="text-xs font-extrabold text-[#C2593F]">
+                    Portal do Fornecedor
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Consulta de POs aprovadas, vinculação de NF-e e previsão de
+                    recebimentos.
+                  </p>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleEntrarConvidado}
+                className="w-full py-3 px-4 rounded-xl bg-[#0F3D4C] hover:bg-[#0B2E3A] text-white text-xs font-bold transition-colors cursor-pointer"
+              >
+                {visaoConvidado === "adm"
+                  ? "Explorar Mesa de Compras como Convidado →"
+                  : "Explorar Portal do Fornecedor como Convidado →"}
+              </button>
+
+              <p className="text-[11px] text-slate-400 text-center">
+                Para operações oficiais com gravação auditada por usuário, utilize
+                as abas <strong>Colaborador</strong> ou{" "}
+                <strong>Fornecedor</strong>.
+              </p>
+            </div>
+          ) : abaAtiva !== "cadastro" ? (
             <form onSubmit={handleLoginSubmit} className="space-y-4">
               <div>
                 <h2 className="text-2xl font-extrabold text-[#0F3D4C]">
@@ -450,23 +580,11 @@ function AcessoConteudo() {
               <div className="text-center space-y-1.5 pt-1 text-xs">
                 <button
                   type="button"
-                  onClick={() => selecionarAba("cadastro")}
-                  className="text-[#0F3D4C] hover:underline font-semibold cursor-pointer"
+                  onClick={() => selecionarAba("convidado")}
+                  className="text-[#C2593F] hover:underline font-semibold cursor-pointer"
                 >
-                  Primeiro acesso? Criar credencial no sistema
+                  Não possui login? Entrar como Convidado (Demonstração)
                 </button>
-                {abaAtiva === "fornecedor" && (
-                  <p className="text-slate-500">
-                    Ainda não é fornecedor homologado?{" "}
-                    <button
-                      type="button"
-                      onClick={() => selecionarAba("cadastro")}
-                      className="text-[#C2593F] hover:underline font-semibold cursor-pointer"
-                    >
-                      Solicitar cadastro agora
-                    </button>
-                  </p>
-                )}
               </div>
             </form>
           ) : (
