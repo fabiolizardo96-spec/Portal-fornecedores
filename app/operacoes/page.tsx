@@ -564,6 +564,7 @@ function OperacoesConteudo() {
   const searchParams = useSearchParams();
   const perfilParam = searchParams.get("perfil");
   const usuarioParam = searchParams.get("usuario");
+  const convidadoParam = searchParams.get("convidado");
   const supabase = useMemo(() => createClient(), []);
 
   const perfil: PerfilOperacao =
@@ -573,9 +574,6 @@ function OperacoesConteudo() {
       ? "fornecedor"
       : "colaborador";
 
-  const tema = TEMA_POR_PERFIL[perfil];
-  const temVisaoGlobal = perfil === "adm" || perfil === "colaborador";
-
   const usuarioExibido =
     usuarioParam ||
     (perfil === "adm"
@@ -584,9 +582,21 @@ function OperacoesConteudo() {
       ? COLABORADOR_RESPONSAVEL.email
       : "mariana.costa@packsul.com.br");
 
+  // No modo Convidado, liberamos todos os fornecedores para exploração completa
+  const isModoConvidado =
+    convidadoParam === "1" ||
+    perfilParam === "convidado" ||
+    usuarioExibido.toLowerCase().includes("convidado");
+
+  const podeSelecionarTodosFornecedores =
+    perfil === "adm" || perfil === "colaborador" || isModoConvidado;
+
+  const tema = TEMA_POR_PERFIL[perfil];
+  const temVisaoGlobal = perfil === "adm" || perfil === "colaborador";
+
   const linkFinanceiro = `/financeiro?perfil=${perfil}&usuario=${encodeURIComponent(
     usuarioExibido
-  )}`;
+  )}${isModoConvidado ? "&convidado=1" : ""}`;
 
   const [abaAtiva, setAbaAtiva] = useState<AbaWorkspace>(
     perfil === "fornecedor" ? "esteira" : "cotacao"
@@ -604,7 +614,6 @@ function OperacoesConteudo() {
     tipo: TipoDocumentoPDF;
   } | null>(null);
 
-  // Modal do Fornecedor para informar NF-e real emitida na SEFAZ
   const [nfeModalOrcamento, setNfeModalOrcamento] =
     useState<OrcamentoRegistro | null>(null);
   const [inputNumeroNfe, setInputNumeroNfe] = useState<string>("");
@@ -656,13 +665,13 @@ function OperacoesConteudo() {
   const [filtroEscopo, setFiltroEscopo] = useState("TODOS");
 
   const fornecedorAtual = useMemo(() => {
-    if (perfil === "fornecedor") {
+    if (perfil === "fornecedor" && !isModoConvidado) {
       return fornecedores[0];
     }
     return (
       fornecedores.find((f) => f.id === fornecedorId) || fornecedores[0]
     );
-  }, [perfil, fornecedores, fornecedorId]);
+  }, [perfil, isModoConvidado, fornecedores, fornecedorId]);
 
   const categoriasDisponiveis = useMemo(() => {
     const unicas = Array.from(new Set(fornecedores.map((f) => f.categoria)));
@@ -734,7 +743,7 @@ function OperacoesConteudo() {
 
   const [orcamentos, setOrcamentos] = useState<OrcamentoRegistro[]>([]);
   const [escopoLista, setEscopoLista] = useState<"este" | "todos">(
-    perfil === "adm" ? "todos" : "este"
+    perfil === "adm" || isModoConvidado ? "todos" : "este"
   );
   const [filtroEtapa, setFiltroEtapa] = useState<
     | "Todos"
@@ -754,12 +763,12 @@ function OperacoesConteudo() {
   }, [perfil]);
 
   useEffect(() => {
-    if (perfil === "adm") {
+    if (perfil === "adm" || isModoConvidado) {
       setEscopoLista("todos");
     } else if (perfil === "colaborador") {
       setEscopoLista("este");
     }
-  }, [perfil]);
+  }, [perfil, isModoConvidado]);
 
   const [avisoSistema, setAvisoSistema] = useState<string | null>(null);
 
@@ -838,16 +847,20 @@ function OperacoesConteudo() {
   }, [supabase]);
 
   function alternarPerfil(novoPerfil: PerfilOperacao) {
-    const emailPorPerfil =
-      novoPerfil === "adm"
-        ? "fabioz96@hotmail.com"
-        : novoPerfil === "colaborador"
-        ? COLABORADOR_RESPONSAVEL.email
-        : "mariana.costa@packsul.com.br";
+    const emailPorPerfil = isModoConvidado
+      ? novoPerfil === "fornecedor"
+        ? "convidado.parceiro@atlassupply.com.br"
+        : "convidado.compras@atlassupply.com.br"
+      : novoPerfil === "adm"
+      ? "fabioz96@hotmail.com"
+      : novoPerfil === "colaborador"
+      ? COLABORADOR_RESPONSAVEL.email
+      : "mariana.costa@packsul.com.br";
+
     router.push(
       `/operacoes?perfil=${novoPerfil}&usuario=${encodeURIComponent(
         emailPorPerfil
-      )}`
+      )}${isModoConvidado ? "&convidado=1" : ""}`
     );
   }
 
@@ -1444,14 +1457,24 @@ function OperacoesConteudo() {
   }
 
   const orcamentosVisiveis = useMemo(() => {
-    const base =
-      perfil === "fornecedor" || escopoLista === "este"
-        ? orcamentos.filter((o) => o.fornecedorId === fornecedorAtual.id)
-        : orcamentos;
+    const mostrarTodos =
+      (perfil === "fornecedor" && isModoConvidado && escopoLista === "todos") ||
+      (perfil !== "fornecedor" && escopoLista === "todos");
+
+    const base = mostrarTodos
+      ? orcamentos
+      : orcamentos.filter((o) => o.fornecedorId === fornecedorAtual.id);
 
     if (filtroEtapa === "Todos") return base;
     return base.filter((o) => o.etapaFluxo === filtroEtapa);
-  }, [orcamentos, perfil, escopoLista, fornecedorAtual.id, filtroEtapa]);
+  }, [
+    orcamentos,
+    perfil,
+    isModoConvidado,
+    escopoLista,
+    fornecedorAtual.id,
+    filtroEtapa,
+  ]);
 
   const mensagensDoFornecedor = useMemo(() => {
     return mensagens.filter((m) => m.fornecedorId === fornecedorAtual.id);
@@ -1459,7 +1482,7 @@ function OperacoesConteudo() {
 
   const resumoFluxo = useMemo(() => {
     const lista =
-      perfil === "fornecedor"
+      perfil === "fornecedor" && !isModoConvidado
         ? orcamentos.filter((o) => o.fornecedorId === fornecedorAtual.id)
         : orcamentos;
     const valorTotalPOs = lista
@@ -1476,7 +1499,7 @@ function OperacoesConteudo() {
         .length,
       valorTotalPOs,
     };
-  }, [orcamentos, perfil, fornecedorAtual.id]);
+  }, [orcamentos, perfil, isModoConvidado, fornecedorAtual.id]);
 
   const resumoAlcadaCotacao = useMemo(() => {
     if (calculos.totalNf <= 50000) {
@@ -1569,6 +1592,11 @@ function OperacoesConteudo() {
                 ? "Strategic Sourcing & P2P"
                 : "Supplier Portal"}
             </span>
+            {isModoConvidado && (
+              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-400/20 text-amber-200 border border-amber-400/40">
+                Modo Convidado • Todos os Fornecedores Liberados
+              </span>
+            )}
             <span className="text-stone-400 hidden sm:inline">
               {perfil === "adm"
                 ? `Fabio Lizardo — CEO & Founder (${usuarioExibido})`
@@ -1780,7 +1808,7 @@ function OperacoesConteudo() {
                   </span>
                 </div>
 
-                {temVisaoGlobal ? (
+                {podeSelecionarTodosFornecedores ? (
                   <select
                     value={fornecedorAtual.id}
                     onChange={(e) => {
@@ -2522,8 +2550,8 @@ function OperacoesConteudo() {
                   </p>
                 </div>
 
-                {temVisaoGlobal && (
-                  <div className="flex items-center gap-2">
+                {(temVisaoGlobal || isModoConvidado) && (
+                  <div className="flex flex-wrap items-center gap-2">
                     <div className="inline-flex rounded-lg border border-slate-200 p-0.5 text-xs bg-slate-50">
                       <button
                         type="button"
@@ -2549,13 +2577,15 @@ function OperacoesConteudo() {
                       </button>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => setAbaAtiva("cotacao")}
-                      className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
-                    >
-                      + New PR / RFQ
-                    </button>
+                    {temVisaoGlobal && (
+                      <button
+                        type="button"
+                        onClick={() => setAbaAtiva("cotacao")}
+                        className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
+                      >
+                        + New PR / RFQ
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -2590,6 +2620,15 @@ function OperacoesConteudo() {
                   <p className="text-sm font-medium text-slate-700">
                     No P2P records match this filter.
                   </p>
+                  {isModoConvidado && escopoLista === "este" && (
+                    <button
+                      type="button"
+                      onClick={() => setEscopoLista("todos")}
+                      className="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold cursor-pointer"
+                    >
+                      Ver registros de Todos os Fornecedores ({orcamentos.length})
+                    </button>
+                  )}
                   {temVisaoGlobal && (
                     <button
                       type="button"
@@ -3272,7 +3311,6 @@ function OperacoesConteudo() {
               id="area-impressao-pdf"
               className="p-6 sm:p-8 bg-white text-slate-900 space-y-6 max-h-[82vh] overflow-y-auto"
             >
-              {/* Banner explícito de não-documento-fiscal na aba 3 */}
               {documentoModal.tipo === "instrucao_nfe" && (
                 <div className="border-2 border-amber-500 bg-amber-50 text-amber-950 rounded-lg px-4 py-2.5 text-xs font-bold">
                   COMPROVANTE DE ORÇAMENTO DETALHADO &amp; INSTRUÇÃO PARA
@@ -3327,7 +3365,6 @@ function OperacoesConteudo() {
                 </div>
               </div>
 
-              {/* Bloco de orientação ao fornecedor (sem chave de acesso fictícia) */}
               {documentoModal.tipo === "instrucao_nfe" && (
                 <div className="border border-slate-300 rounded-lg p-3.5 bg-slate-50 space-y-2 text-xs">
                   <div className="flex flex-wrap justify-between gap-2 border-b border-slate-200 pb-2">
