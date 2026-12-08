@@ -7,6 +7,9 @@ import { createClient } from "../../lib/supabase/client";
 
 type AbaAcesso = "colaborador" | "fornecedor" | "cadastro";
 
+const LINK_PROCESSO_ATLAS =
+  "https://docs.google.com/videos/d/1tBSo42qLmkJiWe4IHdJtamBK4mADXfZXLysNZfPGRzI/edit?pli=1&scene=id.h1c2e235ba7060186_0_187#scene=id.h1c2e235ba7060186_0_187";
+
 function AtlasBrandMark({ size = 36 }: { size?: number }) {
   return (
     <svg
@@ -146,8 +149,8 @@ function AcessoConteudo() {
     return "colaborador";
   }, [tipoParam]);
 
-  const [email, setEmail] = useState("fabioz96@hotmail.com");
-  const [senha, setSenha] = useState("123456");
+  const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
   const [manterSessao, setManterSessao] = useState(true);
   const [enviandoLogin, setEnviandoLogin] = useState(false);
 
@@ -161,23 +164,12 @@ function AcessoConteudo() {
   const [emailCadastro, setEmailCadastro] = useState("");
   const [mensagemEnvio, setMensagemEnvio] = useState<string | null>(null);
 
+  // Encerra qualquer sessão anterior ao entrar na tela de acesso,
+  // garantindo que o usuário sempre escolha o perfil e informe suas credenciais.
   useEffect(() => {
     if (!supabase) return;
-
-    supabase.auth.getUser().then(({ data }) => {
-      if (data.user) {
-        const perfilPadrao = abaAtiva === "fornecedor" ? "fornecedor" : "adm";
-        const usuarioSessao = data.user.email || email;
-        router.replace(
-          construirDestinoOperacoes(
-            redirectToParam,
-            perfilPadrao,
-            usuarioSessao
-          )
-        );
-      }
-    });
-  }, [supabase, redirectToParam, abaAtiva, email, router]);
+    supabase.auth.signOut().catch(() => {});
+  }, [supabase]);
 
   function selecionarAba(novaAba: AbaAcesso) {
     setMensagemEnvio(null);
@@ -240,13 +232,11 @@ function AcessoConteudo() {
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-[#F4F7F9] text-slate-900">
       {/* COLUNA ESQUERDA: IDENTIDADE ATLAS + IMAGEM COM OPACIDADE EQUILIBRADA */}
       <section className="lg:col-span-6 relative overflow-hidden bg-[#0B2C37] text-white flex flex-col justify-between p-6 sm:p-10">
-        {/* Foto de fundo visível, mas suavizada para não competir com o texto */}
         <img
           src={infoHero.imagemUrl}
           alt={infoHero.imagemAlt}
           className="absolute inset-0 w-full h-full object-cover opacity-25 saturate-[0.8] scale-[1.02] pointer-events-none select-none"
         />
-        {/* Gradiente direcional em Atlântico Profundo (#0F3D4C) */}
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
@@ -256,8 +246,8 @@ function AcessoConteudo() {
         />
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#0F3D4C] via-[#C2593F] to-[#0F3D4C] z-10" />
 
-        {/* Topo: Marca Atlas + Botão Início */}
-        <div className="relative z-10 flex items-center justify-between gap-4">
+        {/* Topo: Marca Atlas + Ações */}
+        <div className="relative z-10 flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-3">
             <AtlasBrandMark size={38} />
             <div>
@@ -270,12 +260,22 @@ function AcessoConteudo() {
             </div>
           </div>
 
-          <Link
-            href="/"
-            className="px-3.5 py-1.5 rounded-lg border border-white/25 bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition-colors"
-          >
-            ← Início
-          </Link>
+          <div className="flex items-center gap-2">
+            <a
+              href={LINK_PROCESSO_ATLAS}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 py-1.5 rounded-lg border border-[#C2593F]/50 bg-[#C2593F]/20 hover:bg-[#C2593F]/35 text-xs font-semibold text-amber-100 transition-colors"
+            >
+              Processo Atlas
+            </a>
+            <Link
+              href="/"
+              className="px-3.5 py-1.5 rounded-lg border border-white/25 bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition-colors"
+            >
+              ← Início
+            </Link>
+          </div>
         </div>
 
         {/* Centro: Mensagem institucional + Card da Missão */}
@@ -391,6 +391,11 @@ function AcessoConteudo() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  placeholder={
+                    abaAtiva === "colaborador"
+                      ? "seu.nome@atlassupply.com.br"
+                      : "contato@fornecedor.com.br"
+                  }
                   className="w-full rounded-lg border border-slate-300 bg-[#F4F7F9]/50 px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#0F3D4C]"
                 />
               </div>
@@ -415,6 +420,7 @@ function AcessoConteudo() {
                   required
                   value={senha}
                   onChange={(e) => setSenha(e.target.value)}
+                  placeholder="••••••••"
                   className="w-full rounded-lg border border-slate-300 bg-[#F4F7F9]/50 px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#0F3D4C]"
                 />
               </div>
@@ -607,13 +613,24 @@ function AcessoConteudo() {
             </div>
           )}
 
-          <div className="pt-4 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
-            <Link
-              href="/contato"
-              className="text-[#0F3D4C] hover:underline font-medium"
-            >
-              Suporte &amp; Entrar em Contato
-            </Link>
+          <div className="pt-4 border-t border-slate-200 flex items-center justify-between gap-2 flex-wrap text-xs text-slate-500">
+            <div className="flex items-center gap-3">
+              <Link
+                href="/contato"
+                className="text-[#0F3D4C] hover:underline font-medium"
+              >
+                Suporte &amp; Entrar em Contato
+              </Link>
+              <span className="text-slate-300">•</span>
+              <a
+                href={LINK_PROCESSO_ATLAS}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#C2593F] hover:underline font-semibold"
+              >
+                Processo Atlas
+              </a>
+            </div>
             <span>Atendimento: (11) 4000-8920</span>
           </div>
         </div>
