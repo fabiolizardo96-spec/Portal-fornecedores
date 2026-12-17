@@ -311,7 +311,7 @@ function FinanceiroConteudo() {
   const convidadoParam = searchParams.get("convidado");
   const supabase = useMemo(() => createClient(), []);
 
-  // Modo Convidado atua como sandbox somente leitura sem expor e-mail na URL
+  // Modo Convidado atua como sandbox interativo sem dados sensíveis e sem expor e-mail na URL
   const isModoConvidado =
     convidadoParam === "1" ||
     perfilParam === "convidado" ||
@@ -328,7 +328,7 @@ function FinanceiroConteudo() {
   const temVisaoGlobal = perfil === "adm" || perfil === "colaborador";
 
   const usuarioExibido = isModoConvidado
-    ? "Sessão Convidado • Somente Leitura"
+    ? "Sessão Convidado • Sandbox Demo"
     : usuarioParam ||
       (perfil === "adm"
         ? "fabioz96@hotmail.com"
@@ -360,14 +360,6 @@ function FinanceiroConteudo() {
   function notificar(msg: string) {
     setAviso(msg);
     setTimeout(() => setAviso(null), 5000);
-  }
-
-  function bloquearEmSandboxConvidado(): boolean {
-    if (!isModoConvidado) return false;
-    notificar(
-      "Modo Convidado em sandbox somente leitura: alterações e liquidações no banco estão desativadas."
-    );
-    return true;
   }
 
   useEffect(() => {
@@ -586,7 +578,7 @@ function FinanceiroConteudo() {
       dataPagamento?: string;
     }
   ) {
-    if (!itemSelecionado || !temVisaoGlobal || bloquearEmSandboxConvidado()) {
+    if (!itemSelecionado || !temVisaoGlobal) {
       return;
     }
 
@@ -603,7 +595,8 @@ function FinanceiroConteudo() {
       Number((itemSelecionado.totalNf - retencaoNum).toFixed(2))
     );
 
-    if (supabase) {
+    // No Modo Convidado, permite executar a ação em simulação local sem gravar no banco
+    if (!isModoConvidado && supabase) {
       const payload: Record<string, unknown> = {
         retencao_impostos: retencaoNum,
         valor_liquido_pagar: liquidoNum,
@@ -643,9 +636,15 @@ function FinanceiroConteudo() {
     );
 
     notificar(
-      `Título ${
-        itemSelecionado.numeroPO || itemSelecionado.id
-      } atualizado para "${novoStatus}" (${formatarMoeda(liquidoNum)} líquido).`
+      isModoConvidado
+        ? `[Sandbox Demo] Título ${
+            itemSelecionado.numeroPO || itemSelecionado.id
+          } simulado como "${novoStatus}" (${formatarMoeda(
+            liquidoNum
+          )} líquido), sem alterar dados reais.`
+        : `Título ${
+            itemSelecionado.numeroPO || itemSelecionado.id
+          } atualizado para "${novoStatus}" (${formatarMoeda(liquidoNum)} líquido).`
     );
   }
 
@@ -706,6 +705,7 @@ function FinanceiroConteudo() {
   function exportarJsonFinanceiro() {
     const payload = {
       geradoEm: agoraFormatado(),
+      modoSandbox: isModoConvidado,
       perfil,
       metricas,
       titulos: registrosFiltrados,
@@ -842,9 +842,10 @@ function FinanceiroConteudo() {
         {isModoConvidado && (
           <div className="bg-amber-50 border border-amber-300 text-amber-950 text-xs px-4 py-2.5 rounded-xl flex items-center justify-between gap-3">
             <span>
-              <strong>Sandbox Somente Leitura:</strong> você está navegando em
-              modo convidado com consulta liberada a todos os fornecedores e
-              títulos, sem gravação ou alteração de dados reais.
+              <strong>Modo Convidado (Sandbox Interativo):</strong> você pode
+              testar aprovações, retenções e liquidações em simulação com dados
+              sanitizados, sem expor informações sensíveis nem alterar dados
+              reais.
             </span>
           </div>
         )}
@@ -864,7 +865,6 @@ function FinanceiroConteudo() {
 
         {/* ==================== FAIXA EXECUTIVA: 3 BLOCOS DE TESOURARIA ==================== */}
         <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {/* Bloco 1: Posição de Contas a Pagar / Receber */}
           <div className="bg-white rounded-xl border border-slate-200/90 p-4 space-y-3 shadow-2xs">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#0F3D4C]">
@@ -902,7 +902,6 @@ function FinanceiroConteudo() {
             </div>
           </div>
 
-          {/* Bloco 2: Janela de Vencimentos (Aging) */}
           <div className="bg-white rounded-xl border border-slate-200/90 p-4 space-y-3 shadow-2xs">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#0F3D4C]">
@@ -949,7 +948,6 @@ function FinanceiroConteudo() {
             </div>
           </div>
 
-          {/* Bloco 3: Eficiência Tributária & Retenções */}
           <div className="bg-white rounded-xl border border-slate-200/90 p-4 space-y-3 shadow-2xs">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#0F3D4C]">
@@ -1201,7 +1199,7 @@ function FinanceiroConteudo() {
                     )}
                   </div>
 
-                  {itemSelecionado.chaveAcessoNfe && (
+                  {!isModoConvidado && itemSelecionado.chaveAcessoNfe && (
                     <div className="pt-1 border-t border-slate-200">
                       <span className="text-[10px] text-slate-500 block">
                         Chave de Acesso SEFAZ:
@@ -1230,7 +1228,6 @@ function FinanceiroConteudo() {
                   </div>
 
                   {temVisaoGlobal &&
-                  !isModoConvidado &&
                   itemSelecionado.statusFinanceiro !== "Liquidado" ? (
                     <div className="flex items-center justify-between gap-2">
                       <label className="text-slate-600">
@@ -1268,7 +1265,6 @@ function FinanceiroConteudo() {
                     <span className="text-lg font-extrabold text-[#0F3D4C] tabular-nums">
                       {formatarMoeda(
                         temVisaoGlobal &&
-                          !isModoConvidado &&
                           itemSelecionado.statusFinanceiro !== "Liquidado"
                           ? liquidoSimulado
                           : itemSelecionado.valorLiquidoPagar
@@ -1285,12 +1281,13 @@ function FinanceiroConteudo() {
                   </div>
                 </div>
 
-                {/* Dados Bancários do Favorecido */}
-                {fornecedorDoSelecionado && (
+                {/* Dados Bancários do Favorecido (ocultos em Modo Convidado) */}
+                {fornecedorDoSelecionado && !isModoConvidado && (
                   <div className="bg-[#F4F7F9] border border-slate-200 rounded-xl p-3 text-[11px] text-slate-700 space-y-0.5">
                     <p className="font-bold text-[#0F3D4C]">
                       Favorecido: {fornecedorDoSelecionado.razaoSocial}
                     </p>
+                    <p>CNPJ: {fornecedorDoSelecionado.cnpj}</p>
                     <p>PIX: {fornecedorDoSelecionado.chavePix}</p>
                     <p>{fornecedorDoSelecionado.contaBancaria}</p>
                   </div>
@@ -1464,7 +1461,6 @@ function FinanceiroConteudo() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Gráfico 1: Valor Líquido por Fornecedor */}
             <div className="lg:col-span-7 space-y-3">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-[#0F3D4C]">
@@ -1518,7 +1514,6 @@ function FinanceiroConteudo() {
               )}
             </div>
 
-            {/* Gráfico 2: Distribuição por Status da Fila */}
             <div className="lg:col-span-5 bg-[#F4F7F9] border border-slate-200 rounded-xl p-4 space-y-3">
               <p className="text-xs font-bold text-[#0F3D4C]">
                 Distribuição de Títulos por Etapa Financeira
@@ -1631,7 +1626,7 @@ function FinanceiroConteudo() {
                   <p className="font-bold text-sm">
                     {itemSelecionado.fornecedorNome}
                   </p>
-                  {fornecedorDoSelecionado && (
+                  {fornecedorDoSelecionado && !isModoConvidado && (
                     <>
                       <p>CNPJ: {fornecedorDoSelecionado.cnpj}</p>
                       <p>PIX: {fornecedorDoSelecionado.chavePix}</p>
