@@ -22,7 +22,12 @@ type EtapaFluxoCompra =
 
 interface EtapaAprovacaoItem {
   ordem: number;
-  cargo: "Requisitante" | "Supervisor" | "Gerente" | "VP da Área" | "CEO & Founder";
+  cargo:
+    | "Requisitante"
+    | "Supervisor"
+    | "Gerente"
+    | "VP da Área"
+    | "CEO & Founder";
   responsavel: string;
   status: "concluido" | "pendente" | "aguardando" | "reprovado";
   dataHora?: string;
@@ -574,19 +579,21 @@ function OperacoesConteudo() {
       ? "fornecedor"
       : "colaborador";
 
-  const usuarioExibido =
-    usuarioParam ||
-    (perfil === "adm"
-      ? "fabioz96@hotmail.com"
-      : perfil === "colaborador"
-      ? COLABORADOR_RESPONSAVEL.email
-      : "mariana.costa@packsul.com.br");
-
-  // No modo Convidado, liberamos todos os fornecedores para exploração completa
+  // Modo Convidado atua como sandbox somente leitura sem expor e-mail na URL
   const isModoConvidado =
     convidadoParam === "1" ||
     perfilParam === "convidado" ||
-    usuarioExibido.toLowerCase().includes("convidado");
+    (typeof usuarioParam === "string" &&
+      usuarioParam.toLowerCase().includes("convidado"));
+
+  const usuarioExibido = isModoConvidado
+    ? "Sessão Convidado • Somente Leitura"
+    : usuarioParam ||
+      (perfil === "adm"
+        ? "fabioz96@hotmail.com"
+        : perfil === "colaborador"
+        ? COLABORADOR_RESPONSAVEL.email
+        : "mariana.costa@packsul.com.br");
 
   const podeSelecionarTodosFornecedores =
     perfil === "adm" || perfil === "colaborador" || isModoConvidado;
@@ -594,9 +601,11 @@ function OperacoesConteudo() {
   const tema = TEMA_POR_PERFIL[perfil];
   const temVisaoGlobal = perfil === "adm" || perfil === "colaborador";
 
-  const linkFinanceiro = `/financeiro?perfil=${perfil}&usuario=${encodeURIComponent(
-    usuarioExibido
-  )}${isModoConvidado ? "&convidado=1" : ""}`;
+  const linkFinanceiro = isModoConvidado
+    ? `/financeiro?perfil=${perfil}&convidado=1`
+    : `/financeiro?perfil=${perfil}&usuario=${encodeURIComponent(
+        usuarioExibido
+      )}`;
 
   const [abaAtiva, setAbaAtiva] = useState<AbaWorkspace>(
     perfil === "fornecedor" ? "esteira" : "cotacao"
@@ -788,6 +797,14 @@ function OperacoesConteudo() {
     setTimeout(() => setAvisoSistema(null), 5500);
   }
 
+  function bloquearEmSandboxConvidado(): boolean {
+    if (!isModoConvidado) return false;
+    notificar(
+      "Modo Convidado em sandbox somente leitura: alterações e gravações no banco estão desativadas."
+    );
+    return true;
+  }
+
   useEffect(() => {
     async function carregarDadosSupabase() {
       if (!supabase) {
@@ -847,20 +864,22 @@ function OperacoesConteudo() {
   }, [supabase]);
 
   function alternarPerfil(novoPerfil: PerfilOperacao) {
-    const emailPorPerfil = isModoConvidado
-      ? novoPerfil === "fornecedor"
-        ? "convidado.parceiro@atlassupply.com.br"
-        : "convidado.compras@atlassupply.com.br"
-      : novoPerfil === "adm"
-      ? "fabioz96@hotmail.com"
-      : novoPerfil === "colaborador"
-      ? COLABORADOR_RESPONSAVEL.email
-      : "mariana.costa@packsul.com.br";
+    if (isModoConvidado) {
+      router.push(`/operacoes?perfil=${novoPerfil}&convidado=1`);
+      return;
+    }
+
+    const emailPorPerfil =
+      novoPerfil === "adm"
+        ? "fabioz96@hotmail.com"
+        : novoPerfil === "colaborador"
+        ? COLABORADOR_RESPONSAVEL.email
+        : "mariana.costa@packsul.com.br";
 
     router.push(
       `/operacoes?perfil=${novoPerfil}&usuario=${encodeURIComponent(
         emailPorPerfil
-      )}${isModoConvidado ? "&convidado=1" : ""}`
+      )}`
     );
   }
 
@@ -881,6 +900,7 @@ function OperacoesConteudo() {
   }
 
   function alterarStatusContratoAdm(novoStatus: string) {
+    if (bloquearEmSandboxConvidado()) return;
     setFornecedores((prev) =>
       prev.map((f) =>
         f.id === fornecedorAtual.id ? { ...f, contratoStatus: novoStatus } : f
@@ -923,6 +943,7 @@ function OperacoesConteudo() {
   }
 
   function abrirModalInformarNfe(orc: OrcamentoRegistro) {
+    if (bloquearEmSandboxConvidado()) return;
     setNfeModalOrcamento(orc);
     setInputNumeroNfe(orc.numeroNfe || "");
     setInputChaveAcesso(orc.chaveAcessoNfe || "");
@@ -932,6 +953,7 @@ function OperacoesConteudo() {
   async function handleSalvarNfeFornecedor(e: React.FormEvent) {
     e.preventDefault();
     if (!nfeModalOrcamento) return;
+    if (bloquearEmSandboxConvidado()) return;
 
     const numeroLimpo = inputNumeroNfe.trim();
     const chaveLimpa = inputChaveAcesso.replace(/\D/g, "").trim();
@@ -1003,7 +1025,9 @@ function OperacoesConteudo() {
     setOrcamentoAlvoId(orc ? orc.id : "");
     if (modo === "Contestação" && orc) {
       setAssuntoContato(
-        `Dispute / Contestação — ${orc.id}${orc.numeroPO ? ` / ${orc.numeroPO}` : ""}`
+        `Dispute / Contestação — ${orc.id}${
+          orc.numeroPO ? ` / ${orc.numeroPO}` : ""
+        }`
       );
     } else if (modo === "Ajuda") {
       setAssuntoContato("Compliance Fiscal, NF-e & PO Matching");
@@ -1060,7 +1084,7 @@ function OperacoesConteudo() {
 
   async function handleGuardarOrcamento(e: React.FormEvent) {
     e.preventDefault();
-    if (!temVisaoGlobal) return;
+    if (!temVisaoGlobal || bloquearEmSandboxConvidado()) return;
 
     const maiorNumero = orcamentos.reduce((max, o) => {
       const m = o.id.match(/ORC-(\d+)/);
@@ -1124,7 +1148,7 @@ function OperacoesConteudo() {
   }
 
   async function gerarRequisicao(orcamento: OrcamentoRegistro) {
-    if (!temVisaoGlobal) return;
+    if (!temVisaoGlobal || bloquearEmSandboxConvidado()) return;
     const numReq = `REQ-2026-${seqRequisicao}`;
     setSeqRequisicao((prev) => prev + 1);
 
@@ -1174,7 +1198,7 @@ function OperacoesConteudo() {
   }
 
   async function avancarAprovacaoEtapa(orcamento: OrcamentoRegistro) {
-    if (!temVisaoGlobal) return;
+    if (!temVisaoGlobal || bloquearEmSandboxConvidado()) return;
 
     const trilhaAtual =
       orcamento.trilhaAprovacao && orcamento.trilhaAprovacao.length > 0
@@ -1286,7 +1310,7 @@ function OperacoesConteudo() {
   }
 
   async function reprovarRequisicao(orcamento: OrcamentoRegistro) {
-    if (!temVisaoGlobal) return;
+    if (!temVisaoGlobal || bloquearEmSandboxConvidado()) return;
     const pendente = orcamento.trilhaAprovacao?.find(
       (t) => t.status === "pendente"
     );
@@ -1334,7 +1358,7 @@ function OperacoesConteudo() {
   }
 
   async function cancelarOuReabrir(orcamento: OrcamentoRegistro) {
-    if (!temVisaoGlobal) return;
+    if (!temVisaoGlobal || bloquearEmSandboxConvidado()) return;
     const novaEtapa: EtapaFluxoCompra =
       orcamento.etapaFluxo === "Cancelado" ? "Orcamento Criado" : "Cancelado";
 
@@ -1365,6 +1389,7 @@ function OperacoesConteudo() {
   async function handleEnviarMensagem(e: React.FormEvent) {
     e.preventDefault();
     if (!assuntoContato.trim() || !textoContato.trim()) return;
+    if (bloquearEmSandboxConvidado()) return;
 
     const hora = new Date().toLocaleTimeString("pt-BR", {
       hour: "2-digit",
@@ -1594,11 +1619,11 @@ function OperacoesConteudo() {
             </span>
             {isModoConvidado && (
               <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-400/20 text-amber-200 border border-amber-400/40">
-                Modo Convidado • Todos os Fornecedores Liberados
+                Sandbox Somente Leitura • Todos os Fornecedores
               </span>
             )}
             <span className="text-stone-400 hidden sm:inline">
-              {perfil === "adm"
+              {!isModoConvidado && perfil === "adm"
                 ? `Fabio Lizardo — CEO & Founder (${usuarioExibido})`
                 : usuarioExibido}
             </span>
@@ -1699,6 +1724,16 @@ function OperacoesConteudo() {
 
       {/* Main Content */}
       <main className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 space-y-4 flex-1">
+        {isModoConvidado && (
+          <div className="bg-amber-50 border border-amber-300 text-amber-950 text-xs px-4 py-2.5 rounded-xl flex items-center justify-between gap-3">
+            <span>
+              <strong>Sandbox Somente Leitura:</strong> você está navegando em
+              modo convidado com consulta liberada a todos os fornecedores e
+              registros, sem gravação ou alteração de dados reais.
+            </span>
+          </div>
+        )}
+
         {avisoSistema && (
           <div className="bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl border border-slate-700 flex items-center justify-between gap-2">
             <span>{avisoSistema}</span>
@@ -1891,7 +1926,7 @@ function OperacoesConteudo() {
                   )}
                 </div>
 
-                {perfil === "adm" && (
+                {perfil === "adm" && !isModoConvidado && (
                   <div className="flex items-center gap-1.5">
                     <span className="text-[11px] text-slate-500">
                       Contract status:
@@ -1937,8 +1972,8 @@ function OperacoesConteudo() {
                         ({fornecedorAtual.pedidosAnoFicticio} POs/yr)
                       </span>
                       <span className="bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 px-2.5 py-1 rounded font-semibold">
-                        Saving target: {fornecedorAtual.savingPotencialPercentual}
-                        % (
+                        Saving target:{" "}
+                        {fornecedorAtual.savingPotencialPercentual}% (
                         {formatarMoeda(
                           (fornecedorAtual.spendAnualFicticio *
                             fornecedorAtual.savingPotencialPercentual) /
@@ -2308,7 +2343,8 @@ function OperacoesConteudo() {
                 <div className="space-y-2 text-xs pt-1">
                   <div className="flex justify-between text-slate-300">
                     <span>
-                      Gross / Net Subtotal ({quantidade} {itemSelecionado.unidade}):
+                      Gross / Net Subtotal ({quantidade} {itemSelecionado.unidade}
+                      ):
                     </span>
                     <span className="font-semibold text-white">
                       {formatarMoeda(calculos.subtotal)}
@@ -3150,7 +3186,8 @@ function OperacoesConteudo() {
                   Faturamento do Fornecedor • Envio para 3-Way Matching
                 </p>
                 <h3 className="text-base font-bold text-slate-900">
-                  Informar NF-e Emitida ({nfeModalOrcamento.numeroPO || nfeModalOrcamento.id})
+                  Informar NF-e Emitida (
+                  {nfeModalOrcamento.numeroPO || nfeModalOrcamento.id})
                 </h3>
               </div>
               <button
@@ -3162,7 +3199,10 @@ function OperacoesConteudo() {
               </button>
             </div>
 
-            <form onSubmit={handleSalvarNfeFornecedor} className="space-y-3.5 text-xs">
+            <form
+              onSubmit={handleSalvarNfeFornecedor}
+              className="space-y-3.5 text-xs"
+            >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
@@ -3207,7 +3247,8 @@ function OperacoesConteudo() {
 
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1 text-slate-700">
                 <p>
-                  Valor da PO: <strong>{formatarMoeda(nfeModalOrcamento.totalNf)}</strong> •
+                  Valor da PO:{" "}
+                  <strong>{formatarMoeda(nfeModalOrcamento.totalNf)}</strong> •
                   Prazo: <strong>{nfeModalOrcamento.prazoPagamento}</strong>
                 </p>
                 <p>
@@ -3486,9 +3527,7 @@ function OperacoesConteudo() {
                         {formatarMoeda(documentoModal.orcamento.subtotal)}
                       </td>
                       <td className="py-3 px-3 text-right">
-                        {formatarMoeda(
-                          documentoModal.orcamento.cargaTributaria
-                        )}
+                        {formatarMoeda(documentoModal.orcamento.cargaTributaria)}
                       </td>
                       <td className="py-3 px-3 text-right font-bold text-slate-950">
                         {formatarMoeda(documentoModal.orcamento.totalNf)}

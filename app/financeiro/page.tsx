@@ -1,11 +1,11 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   FORNECEDORES_20_CIDADES,
-  Fornecedor,
+  type Fornecedor,
 } from "../../data/fornecedores-sourcing";
 import { createClient } from "../../lib/supabase/client";
 
@@ -157,6 +157,17 @@ function diasAteVencimento(dataStr?: string): number | null {
   return Math.round((alvo.getTime() - hoje.getTime()) / (1000 * 60 * 60 * 24));
 }
 
+function registroCanceladoOuReprovado(r: RegistroFinanceiro): boolean {
+  const etapa = (r.etapaFluxo || "").toLowerCase();
+  const status = (r.statusFinanceiro || "").toLowerCase();
+  return (
+    etapa.includes("cancel") ||
+    etapa.includes("reprov") ||
+    status.includes("cancel") ||
+    status.includes("reprov")
+  );
+}
+
 function calcularRetencaoPadrao(
   totalNf: number,
   fornecedor?: Fornecedor
@@ -297,7 +308,15 @@ function FinanceiroConteudo() {
   const searchParams = useSearchParams();
   const perfilParam = searchParams.get("perfil");
   const usuarioParam = searchParams.get("usuario");
+  const convidadoParam = searchParams.get("convidado");
   const supabase = useMemo(() => createClient(), []);
+
+  // Modo Convidado atua como sandbox somente leitura sem expor e-mail na URL
+  const isModoConvidado =
+    convidadoParam === "1" ||
+    perfilParam === "convidado" ||
+    (typeof usuarioParam === "string" &&
+      usuarioParam.toLowerCase().includes("convidado"));
 
   const perfil: PerfilFinanceiro =
     perfilParam === "adm"
@@ -308,17 +327,20 @@ function FinanceiroConteudo() {
 
   const temVisaoGlobal = perfil === "adm" || perfil === "colaborador";
 
-  const usuarioExibido =
-    usuarioParam ||
-    (perfil === "adm"
-      ? "fabioz96@hotmail.com"
-      : perfil === "colaborador"
-      ? "tesouraria@atlassupply.com.br"
-      : "mariana.costa@packsul.com.br");
+  const usuarioExibido = isModoConvidado
+    ? "Sessão Convidado • Somente Leitura"
+    : usuarioParam ||
+      (perfil === "adm"
+        ? "fabioz96@hotmail.com"
+        : perfil === "colaborador"
+        ? "tesouraria@atlassupply.com.br"
+        : "mariana.costa@packsul.com.br");
 
-  const linkOperacoes = `/operacoes?perfil=${perfil}&usuario=${encodeURIComponent(
-    usuarioExibido
-  )}`;
+  const linkOperacoes = isModoConvidado
+    ? `/operacoes?perfil=${perfil}&convidado=1`
+    : `/operacoes?perfil=${perfil}&usuario=${encodeURIComponent(
+        usuarioExibido
+      )}`;
 
   const [registros, setRegistros] = useState<RegistroFinanceiro[]>([]);
   const [carregando, setCarregando] = useState<boolean>(true);
@@ -340,6 +362,14 @@ function FinanceiroConteudo() {
     setTimeout(() => setAviso(null), 5000);
   }
 
+  function bloquearEmSandboxConvidado(): boolean {
+    if (!isModoConvidado) return false;
+    notificar(
+      "Modo Convidado em sandbox somente leitura: alterações e liquidações no banco estão desativadas."
+    );
+    return true;
+  }
+
   useEffect(() => {
     async function carregarFinanceiro() {
       if (!supabase) {
@@ -359,9 +389,10 @@ function FinanceiroConteudo() {
           .map((r) => mapLinhaParaFinanceiro(r as Record<string, unknown>))
           .filter(
             (r) =>
-              r.etapaFluxo === "PO Emitida (Aprovado)" ||
-              Boolean(r.numeroPO) ||
-              Boolean(r.numeroNfe)
+              !registroCanceladoOuReprovado(r) &&
+              (r.etapaFluxo === "PO Emitida (Aprovado)" ||
+                Boolean(r.numeroPO) ||
+                Boolean(r.numeroNfe))
           );
         setRegistros(mapeados);
         if (mapeados.length > 0) {
@@ -376,6 +407,11 @@ function FinanceiroConteudo() {
   }, [supabase]);
 
   function alternarPerfil(novoPerfil: PerfilFinanceiro) {
+    if (isModoConvidado) {
+      router.push(`/financeiro?perfil=${novoPerfil}&convidado=1`);
+      return;
+    }
+
     const email =
       novoPerfil === "adm"
         ? "fabioz96@hotmail.com"
@@ -390,10 +426,11 @@ function FinanceiroConteudo() {
   const fornecedorPadraoPortal = FORNECEDORES_20_CIDADES[0];
 
   const registrosFiltrados = useMemo(() => {
+    const ativos = registros.filter((r) => !registroCanceladoOuReprovado(r));
     const porPerfil =
-      perfil === "fornecedor"
-        ? registros.filter((r) => r.fornecedorId === fornecedorPadraoPortal.id)
-        : registros;
+      perfil === "fornecedor" && !isModoConvidado
+        ? ativos.filter((r) => r.fornecedorId === fornecedorPadraoPortal.id)
+        : ativos;
 
     return porPerfil.filter((r) => {
       const bateStatus =
@@ -408,7 +445,14 @@ function FinanceiroConteudo() {
         r.costCenter.toLowerCase().includes(termo);
       return bateStatus && bateBusca;
     });
-  }, [registros, perfil, fornecedorPadraoPortal.id, filtroStatus, busca]);
+  }, [
+    registros,
+    perfil,
+    isModoConvidado,
+    fornecedorPadraoPortal.id,
+    filtroStatus,
+    busca,
+  ]);
 
   const itemSelecionado = useMemo(() => {
     if (registrosFiltrados.length === 0) return null;
@@ -429,10 +473,11 @@ function FinanceiroConteudo() {
   }, [itemSelecionado]);
 
   const metricas = useMemo(() => {
+    const ativos = registros.filter((r) => !registroCanceladoOuReprovado(r));
     const base =
-      perfil === "fornecedor"
-        ? registros.filter((r) => r.fornecedorId === fornecedorPadraoPortal.id)
-        : registros;
+      perfil === "fornecedor" && !isModoConvidado
+        ? ativos.filter((r) => r.fornecedorId === fornecedorPadraoPortal.id)
+        : ativos;
 
     const totalComprometido = base.reduce((acc, r) => acc + r.totalNf, 0);
     const totalLiquidado = base
@@ -449,6 +494,7 @@ function FinanceiroConteudo() {
 
     let venc7d = 0;
     let venc15d = 0;
+    let venc30d = 0;
     let venc30mais = 0;
 
     base
@@ -459,6 +505,8 @@ function FinanceiroConteudo() {
           venc7d += r.valorLiquidoPagar;
         } else if (dias <= 15) {
           venc15d += r.valorLiquidoPagar;
+        } else if (dias <= 30) {
+          venc30d += r.valorLiquidoPagar;
         } else {
           venc30mais += r.valorLiquidoPagar;
         }
@@ -477,6 +525,7 @@ function FinanceiroConteudo() {
       percentualLiquidado,
       venc7d,
       venc15d,
+      venc30d,
       venc30mais,
       totalRetencoes,
       totalCreditos,
@@ -492,7 +541,7 @@ function FinanceiroConteudo() {
       qtdLiquidados: base.filter((r) => r.statusFinanceiro === "Liquidado")
         .length,
     };
-  }, [registros, perfil, fornecedorPadraoPortal.id]);
+  }, [registros, perfil, isModoConvidado, fornecedorPadraoPortal.id]);
 
   const spendPorFornecedor = useMemo(() => {
     const mapa = new Map<
@@ -537,7 +586,9 @@ function FinanceiroConteudo() {
       dataPagamento?: string;
     }
   ) {
-    if (!itemSelecionado || !temVisaoGlobal) return;
+    if (!itemSelecionado || !temVisaoGlobal || bloquearEmSandboxConvidado()) {
+      return;
+    }
 
     if (!formatarNumeroNfe(itemSelecionado.numeroNfe)) {
       notificar(
@@ -687,7 +738,7 @@ function FinanceiroConteudo() {
 
   return (
     <div className="min-h-screen bg-[#F4F7F9] text-slate-900 flex flex-col">
-      <style jsx global>{`
+      <style>{`
         @media print {
           body * {
             visibility: hidden !important;
@@ -788,6 +839,16 @@ function FinanceiroConteudo() {
       </header>
 
       <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5 flex-1">
+        {isModoConvidado && (
+          <div className="bg-amber-50 border border-amber-300 text-amber-950 text-xs px-4 py-2.5 rounded-xl flex items-center justify-between gap-3">
+            <span>
+              <strong>Sandbox Somente Leitura:</strong> você está navegando em
+              modo convidado com consulta liberada a todos os fornecedores e
+              títulos, sem gravação ou alteração de dados reais.
+            </span>
+          </div>
+        )}
+
         {aviso && (
           <div className="bg-[#0F3D4C] text-white text-xs font-medium px-4 py-2.5 rounded-xl flex items-center justify-between gap-2 shadow-sm">
             <span>{aviso}</span>
@@ -807,7 +868,7 @@ function FinanceiroConteudo() {
           <div className="bg-white rounded-xl border border-slate-200/90 p-4 space-y-3 shadow-2xs">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#0F3D4C]">
-                {perfil === "fornecedor"
+                {perfil === "fornecedor" && !isModoConvidado
                   ? "Posição de Recebíveis"
                   : "Posição Contas a Pagar (AP)"}
               </span>
@@ -852,28 +913,36 @@ function FinanceiroConteudo() {
               </span>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 pt-1">
-              <div className="bg-[#C2593F]/8 border border-[#C2593F]/25 rounded-lg p-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+              <div className="bg-[#C2593F]/8 border border-[#C2593F]/25 rounded-lg p-2">
                 <p className="text-[10px] font-bold uppercase text-[#C2593F]">
                   Até 7 dias
                 </p>
-                <p className="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
+                <p className="text-xs font-bold text-slate-900 tabular-nums mt-0.5">
                   {formatarMoeda(metricas.venc7d)}
                 </p>
               </div>
-              <div className="bg-[#F4F7F9] border border-slate-200 rounded-lg p-2.5">
+              <div className="bg-[#F4F7F9] border border-slate-200 rounded-lg p-2">
                 <p className="text-[10px] font-bold uppercase text-[#0F3D4C]">
                   8 a 15 dias
                 </p>
-                <p className="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
+                <p className="text-xs font-bold text-slate-900 tabular-nums mt-0.5">
                   {formatarMoeda(metricas.venc15d)}
                 </p>
               </div>
-              <div className="bg-[#F4F7F9] border border-slate-200 rounded-lg p-2.5">
+              <div className="bg-[#F4F7F9] border border-slate-200 rounded-lg p-2">
+                <p className="text-[10px] font-bold uppercase text-[#0F3D4C]">
+                  16 a 30 dias
+                </p>
+                <p className="text-xs font-bold text-slate-900 tabular-nums mt-0.5">
+                  {formatarMoeda(metricas.venc30d)}
+                </p>
+              </div>
+              <div className="bg-[#F4F7F9] border border-slate-200 rounded-lg p-2">
                 <p className="text-[10px] font-bold uppercase text-[#0F3D4C]">
                   30+ dias
                 </p>
-                <p className="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
+                <p className="text-xs font-bold text-slate-900 tabular-nums mt-0.5">
                   {formatarMoeda(metricas.venc30mais)}
                 </p>
               </div>
@@ -1081,7 +1150,7 @@ function FinanceiroConteudo() {
                 <div className="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-wider text-[#C2593F]">
-                      {perfil === "fornecedor"
+                      {perfil === "fornecedor" && !isModoConvidado
                         ? "Extrato & Previsão de Recebimento"
                         : "Inspetor de Conciliação & Pagamento"}
                     </p>
@@ -1161,6 +1230,7 @@ function FinanceiroConteudo() {
                   </div>
 
                   {temVisaoGlobal &&
+                  !isModoConvidado &&
                   itemSelecionado.statusFinanceiro !== "Liquidado" ? (
                     <div className="flex items-center justify-between gap-2">
                       <label className="text-slate-600">
@@ -1198,6 +1268,7 @@ function FinanceiroConteudo() {
                     <span className="text-lg font-extrabold text-[#0F3D4C] tabular-nums">
                       {formatarMoeda(
                         temVisaoGlobal &&
+                          !isModoConvidado &&
                           itemSelecionado.statusFinanceiro !== "Liquidado"
                           ? liquidoSimulado
                           : itemSelecionado.valorLiquidoPagar

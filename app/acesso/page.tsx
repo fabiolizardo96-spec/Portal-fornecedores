@@ -1,11 +1,19 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "../../lib/supabase/client";
 
 type AbaAcesso = "colaborador" | "fornecedor" | "cadastro" | "convidado";
+
+type SegmentoCadastro =
+  | "Embalagens & Manufatura"
+  | "Metais & Matéria-Prima"
+  | "Logística & Armazenagem"
+  | "TI & Infraestrutura";
+
+type EscopoAtendimento = "Nacional" | "Regional" | "Comex (Import/Export)";
 
 const LINK_PROCESSO_ATLAS =
   "https://docs.google.com/videos/d/1tBSo42qLmkJiWe4IHdJtamBK4mADXfZXLysNZfPGRzI/edit?pli=1&scene=id.h1c2e235ba7060186_0_187#scene=id.h1c2e235ba7060186_0_187";
@@ -69,7 +77,7 @@ const CONTEUDO_POR_ABA: Record<
     descricao:
       "Cada cotação, análise de TCO e aprovação de contrato fortalece relações comerciais sólidas e impulsiona resultados reais para a operação.",
     itens: [
-      "Esteira Procure-to-Pay (RFQ → REQ → PO) com controle de alçada",
+      "Esteira Procure-to-Pay (REQ → RFQ → PO → GRN → NF-e) com controle de alçada",
       "Simulador fiscal (ICMS, IPI, PIS/COFINS, DIFAL) e cálculo de TCO",
       "Governança multiempresa e segmentação estrita por perfil",
     ],
@@ -124,6 +132,36 @@ const CONTEUDO_POR_ABA: Record<
   },
 };
 
+function resolverAbaInicial(
+  tipoParam: string | null,
+  perfilParam: string | null,
+  modoParam: string | null
+): AbaAcesso {
+  const modo = (modoParam || "").toLowerCase();
+  const perfil = (perfilParam || "").toLowerCase();
+  const tipo = (tipoParam || "").toLowerCase();
+
+  if (modo === "cadastro" || tipo === "cadastro" || perfil === "cadastro") {
+    return "cadastro";
+  }
+  if (
+    modo === "convidado" ||
+    perfil === "convidado" ||
+    tipo === "convidado"
+  ) {
+    return "convidado";
+  }
+  if (
+    perfil === "fornecedor" ||
+    perfil === "supplier" ||
+    tipo === "fornecedor" ||
+    tipo === "supplier"
+  ) {
+    return "fornecedor";
+  }
+  return "colaborador";
+}
+
 function definirCookieConvidado(ativo: boolean) {
   if (typeof document === "undefined") return;
   if (ativo) {
@@ -152,7 +190,7 @@ function construirDestinoOperacoes(
   if (!jaTemPerfil) {
     paramsExtras.push(`perfil=${perfilDestino}`);
   }
-  if (!jaTemUsuario) {
+  if (!convidado && !jaTemUsuario && emailUsuario) {
     paramsExtras.push(`usuario=${encodeURIComponent(emailUsuario)}`);
   }
   if (convidado && !rotaBase.includes("convidado=")) {
@@ -164,37 +202,49 @@ function construirDestinoOperacoes(
     : rotaBase;
 }
 
+function cnpjValido(valor: string): boolean {
+  const digitos = valor.replace(/\D/g, "");
+  if (digitos.length !== 14) return false;
+  return !/^(\d)\1{13}$/.test(digitos);
+}
+
 function AcessoConteudo() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const tipoParam = searchParams.get("tipo");
+  const perfilParam = searchParams.get("perfil");
+  const modoParam = searchParams.get("modo");
   const redirectToParam = searchParams.get("redirectTo");
   const supabase = useMemo(() => createClient(), []);
 
-  const abaAtiva: AbaAcesso = useMemo(() => {
-    if (tipoParam === "fornecedor") return "fornecedor";
-    if (tipoParam === "cadastro") return "cadastro";
-    if (tipoParam === "convidado") return "convidado";
-    return "colaborador";
-  }, [tipoParam]);
+  const abaAtiva: AbaAcesso = useMemo(
+    () => resolverAbaInicial(tipoParam, perfilParam, modoParam),
+    [tipoParam, perfilParam, modoParam]
+  );
 
-  const [email, setEmail] = useState("");
-  const [senha, setSenha] = useState("");
-  const [manterSessao, setManterSessao] = useState(true);
-  const [enviandoLogin, setEnviandoLogin] = useState(false);
+  const [email, setEmail] = useState<string>("");
+  const [senha, setSenha] = useState<string>("");
+  const [manterSessao, setManterSessao] = useState<boolean>(true);
+  const [enviandoLogin, setEnviandoLogin] = useState<boolean>(false);
+  const [enviandoReset, setEnviandoReset] = useState<boolean>(false);
   const [visaoConvidado, setVisaoConvidado] = useState<"adm" | "fornecedor">(
     "adm"
   );
 
-  const [razaoSocial, setRazaoSocial] = useState("");
-  const [cnpj, setCnpj] = useState("");
-  const [cidadeUf, setCidadeUf] = useState("");
-  const [segmento, setSegmento] = useState("Embalagens & Manufatura");
-  const [escopo, setEscopo] = useState("Nacional");
-  const [responsavel, setResponsavel] = useState("");
-  const [telefone, setTelefone] = useState("");
-  const [emailCadastro, setEmailCadastro] = useState("");
-  const [mensagemEnvio, setMensagemEnvio] = useState<string | null>(null);
+  const [razaoSocial, setRazaoSocial] = useState<string>("");
+  const [cnpj, setCnpj] = useState<string>("");
+  const [cidadeUf, setCidadeUf] = useState<string>("");
+  const [segmento, setSegmento] = useState<SegmentoCadastro>(
+    "Embalagens & Manufatura"
+  );
+  const [escopo, setEscopo] = useState<EscopoAtendimento>("Nacional");
+  const [responsavel, setResponsavel] = useState<string>("");
+  const [telefone, setTelefone] = useState<string>("");
+  const [emailCadastro, setEmailCadastro] = useState<string>("");
+  const [mensagemEnvio, setMensagemEnvio] = useState<{
+    tipo: "sucesso" | "erro";
+    texto: string;
+  } | null>(null);
 
   useEffect(() => {
     definirCookieConvidado(false);
@@ -206,18 +256,69 @@ function AcessoConteudo() {
     setMensagemEnvio(null);
     const params = new URLSearchParams();
     params.set("tipo", novaAba);
+    if (novaAba === "cadastro") {
+      params.set("modo", "cadastro");
+    }
     if (redirectToParam) {
       params.set("redirectTo", redirectToParam);
     }
     router.push(`/acesso?${params.toString()}`);
   }
 
-  async function handleLoginSubmit(e: React.FormEvent) {
+  async function handleEsqueciSenha() {
+    setMensagemEnvio(null);
+    const emailLimpo = email.trim();
+    const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLimpo);
+
+    if (!emailLimpo || !emailValido) {
+      setMensagemEnvio({
+        tipo: "erro",
+        texto:
+          "Informe um e-mail válido no campo acima antes de solicitar a redefinição de senha.",
+      });
+      return;
+    }
+
+    if (!supabase) {
+      setMensagemEnvio({
+        tipo: "sucesso",
+        texto: `Solicitação registada para ${emailLimpo}. Verifique a sua caixa de entrada e spam.`,
+      });
+      return;
+    }
+
+    setEnviandoReset(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(emailLimpo, {
+      redirectTo:
+        typeof window !== "undefined"
+          ? `${window.location.origin}/acesso`
+          : undefined,
+    });
+    setEnviandoReset(false);
+
+    if (error) {
+      setMensagemEnvio({
+        tipo: "erro",
+        texto: `Não foi possível enviar o e-mail de recuperação: ${error.message}`,
+      });
+      return;
+    }
+
+    setMensagemEnvio({
+      tipo: "sucesso",
+      texto: `Enviámos as instruções de redefinição de senha para ${emailLimpo}.`,
+    });
+  }
+
+  async function handleLoginSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setMensagemEnvio(null);
 
     if (!supabase) {
-      setMensagemEnvio("Cliente Supabase não configurado neste ambiente.");
+      setMensagemEnvio({
+        tipo: "erro",
+        texto: "Cliente Supabase não configurado neste ambiente.",
+      });
       return;
     }
 
@@ -232,7 +333,10 @@ function AcessoConteudo() {
     setEnviandoLogin(false);
 
     if (error) {
-      setMensagemEnvio(`Não foi possível autenticar: ${error.message}`);
+      setMensagemEnvio({
+        tipo: "erro",
+        texto: `Não foi possível autenticar: ${error.message}`,
+      });
       return;
     }
 
@@ -266,13 +370,53 @@ function AcessoConteudo() {
     router.refresh();
   }
 
-  function handleCadastroSubmit(e: React.FormEvent) {
+  function handleCadastroSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setMensagemEnvio(
-      `Solicitação de homologação registrada para ${
-        razaoSocial || "sua empresa"
-      }. Nossa equipe de Sourcing analisará o cadastro.`
-    );
+    setMensagemEnvio(null);
+
+    const nomeEmpresa = razaoSocial.trim();
+    const localidade = cidadeUf.trim();
+    const contatoNome = responsavel.trim();
+    const emailLimpo = emailCadastro.trim();
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLimpo);
+
+    if (!nomeEmpresa || !localidade || !contatoNome || !emailLimpo) {
+      setMensagemEnvio({
+        tipo: "erro",
+        texto:
+          "Preencha Razão Social, Cidade/UF, Responsável Comercial e E-mail Corporativo para prosseguir.",
+      });
+      return;
+    }
+
+    if (!cnpjValido(cnpj)) {
+      setMensagemEnvio({
+        tipo: "erro",
+        texto:
+          "Informe um CNPJ válido com 14 dígitos para iniciar a pré-homologação.",
+      });
+      return;
+    }
+
+    if (!emailOk) {
+      setMensagemEnvio({
+        tipo: "erro",
+        texto: "Informe um endereço de e-mail corporativo válido.",
+      });
+      return;
+    }
+
+    setMensagemEnvio({
+      tipo: "sucesso",
+      texto: `Solicitação de pré-homologação registada para ${nomeEmpresa} (${escopo} • ${segmento}). A nossa equipa de Sourcing analisará o cadastro e contactará ${emailLimpo}.`,
+    });
+
+    setRazaoSocial("");
+    setCnpj("");
+    setCidadeUf("");
+    setResponsavel("");
+    setTelefone("");
+    setEmailCadastro("");
   }
 
   const infoHero = CONTEUDO_POR_ABA[abaAtiva];
@@ -496,7 +640,7 @@ function AcessoConteudo() {
               </p>
             </div>
           ) : abaAtiva !== "cadastro" ? (
-            <form onSubmit={handleLoginSubmit} className="space-y-4">
+            <form onSubmit={handleLoginSubmit} noValidate className="space-y-4">
               <div>
                 <h2 className="text-2xl font-extrabold text-[#0F3D4C]">
                   {abaAtiva === "colaborador"
@@ -535,14 +679,11 @@ function AcessoConteudo() {
                   <label className="font-semibold text-slate-700">Senha</label>
                   <button
                     type="button"
-                    onClick={() =>
-                      setMensagemEnvio(
-                        "Instruções de redefinição enviadas para o e-mail informado."
-                      )
-                    }
-                    className="text-[#0F3D4C] hover:underline font-medium cursor-pointer"
+                    disabled={enviandoReset}
+                    onClick={handleEsqueciSenha}
+                    className="text-[#0F3D4C] hover:underline font-medium cursor-pointer disabled:opacity-50"
                   >
-                    Esqueci minha senha
+                    {enviandoReset ? "A enviar..." : "Esqueci minha senha"}
                   </button>
                 </div>
                 <input
@@ -571,7 +712,7 @@ function AcessoConteudo() {
                 className="w-full py-2.5 px-4 rounded-xl bg-[#0F3D4C] hover:bg-[#0B2E3A] disabled:opacity-60 text-white text-xs font-bold transition-colors cursor-pointer"
               >
                 {enviandoLogin
-                  ? "Autenticando..."
+                  ? "A autenticar..."
                   : abaAtiva === "colaborador"
                   ? "Entrar na Mesa de Compras →"
                   : "Acessar Portal do Parceiro →"}
@@ -588,7 +729,7 @@ function AcessoConteudo() {
               </div>
             </form>
           ) : (
-            <form onSubmit={handleCadastroSubmit} className="space-y-3.5">
+            <form onSubmit={handleCadastroSubmit} noValidate className="space-y-3.5">
               <div>
                 <h2 className="text-2xl font-extrabold text-[#0F3D4C]">
                   Quero me Cadastrar
@@ -649,7 +790,9 @@ function AcessoConteudo() {
                   </label>
                   <select
                     value={segmento}
-                    onChange={(e) => setSegmento(e.target.value)}
+                    onChange={(e) =>
+                      setSegmento(e.target.value as SegmentoCadastro)
+                    }
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#0F3D4C]"
                   >
                     <option>Embalagens &amp; Manufatura</option>
@@ -664,7 +807,9 @@ function AcessoConteudo() {
                   </label>
                   <select
                     value={escopo}
-                    onChange={(e) => setEscopo(e.target.value)}
+                    onChange={(e) =>
+                      setEscopo(e.target.value as EscopoAtendimento)
+                    }
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#0F3D4C]"
                   >
                     <option>Nacional</option>
@@ -726,8 +871,15 @@ function AcessoConteudo() {
           )}
 
           {mensagemEnvio && (
-            <div className="rounded-xl bg-[#0F3D4C]/8 border border-[#0F3D4C]/25 p-3 text-xs text-[#0F3D4C] font-medium">
-              {mensagemEnvio}
+            <div
+              role="alert"
+              className={`rounded-xl border p-3 text-xs font-medium ${
+                mensagemEnvio.tipo === "erro"
+                  ? "bg-red-50 border-red-200 text-red-800"
+                  : "bg-[#0F3D4C]/8 border-[#0F3D4C]/25 text-[#0F3D4C]"
+              }`}
+            >
+              {mensagemEnvio.texto}
             </div>
           )}
 
@@ -762,7 +914,7 @@ export default function AcessoPage() {
     <Suspense
       fallback={
         <div className="min-h-screen bg-[#F4F7F9] flex items-center justify-center text-sm text-[#0F3D4C]">
-          Carregando portal de acesso Atlas...
+          A carregar portal de acesso Atlas...
         </div>
       }
     >
